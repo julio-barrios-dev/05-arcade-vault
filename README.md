@@ -15,4 +15,9 @@ https://github.com/Klerith/fernando-skills
 npx skills@latest add Klerith/fernando-skills
 ```
 
-## Hola Mundo
+## Comandos
+
+- `npm run dev` — servidor de desarrollo (Turbopack). También reescribe `AGENTS.md`; no borres sus bloques.
+- `npm run build` — build de producción (incluye type-check).
+- `npm run start` — sirve el build.
+- `npm run lint` — ESLint flat config (`eslint.config.mjs`: `core-web-vitals` + `typescript` de `eslint-config-next`). Para un archivo: `npx eslint app/page.tsx`.
