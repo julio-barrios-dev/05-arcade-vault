@@ -1,15 +1,30 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Courier_Prime, JetBrains_Mono, Press_Start_2P } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// adjustFontFallback: false evita que un Arial ajustado se cuele antes que las
+// fuentes de respaldo del diseño (p. ej. en glifos como ▶ o ★).
+const pressStart = Press_Start_2P({
+  variable: "--font-press-start",
+  weight: "400",
   subsets: ["latin"],
+  adjustFontFallback: false,
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains",
+  weight: ["400", "500", "700"],
   subsets: ["latin"],
+  adjustFontFallback: false,
+});
+
+// Solo es respaldo de JetBrains Mono, por eso no se precarga.
+const courierPrime = Courier_Prime({
+  variable: "--font-courier-prime",
+  weight: ["400", "700"],
+  subsets: ["latin"],
+  preload: false,
+  adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {
@@ -20,10 +35,14 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      lang="es"
+      className={`${pressStart.variable} ${jetbrainsMono.variable} ${courierPrime.variable}`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body>
+        <div className="av-bg" />
+        <div className="av-noise" />
+        <div id="root">{children}</div>
+      </body>
     </html>
   );
 }
