@@ -10,12 +10,6 @@ Arcade Vault: plataforma para jugar online y competir por la mayor cantidad de p
 
 Estado actual: scaffold recién generado por Create Next App (`app/page.tsx` y `app/layout.tsx` todavía son los de plantilla). No hay tests ni framework de testing configurado.
 
-## Comandos
-
-- `npm run dev` — servidor de desarrollo (Turbopack). También reescribe `AGENTS.md`; no borres sus bloques.
-- `npm run build` — build de producción (incluye type-check).
-- `npm run start` — sirve el build.
-- `npm run lint` — ESLint flat config (`eslint.config.mjs`: `core-web-vitals` + `typescript` de `eslint-config-next`). Para un archivo: `npx eslint app/page.tsx`.
 
 ## Stack y particularidades
 
