@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { GameOverModal } from "@/components/game-over-modal";
 import type { Game } from "@/lib/games";
 import { useSession } from "@/lib/session";
 
@@ -11,15 +12,32 @@ export function GamePlayer({ game }: { game: Game }) {
   const user = useSession();
   const [score, setScore] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [over, setOver] = useState(false);
+  const [typedName, setTypedName] = useState<string | null>(null);
 
-  const name = user?.name ?? "INVITADO";
+  const name = typedName ?? user?.name ?? "INVITADO";
   const level = 1 + Math.floor(score / 2500);
 
   useEffect(() => {
-    if (paused) return;
+    if (paused || over) return;
     const timer = setInterval(() => setScore((s) => s + Math.floor(10 + Math.random() * 90)), 220);
     return () => clearInterval(timer);
-  }, [paused]);
+  }, [paused, over]);
+
+  const restart = () => {
+    setScore(0);
+    setPaused(false);
+    setOver(false);
+  };
+
+  // Next oculta la pantalla sin desmontarla: al salir se descarta la partida.
+  useLayoutEffect(
+    () => () => {
+      restart();
+      setTypedName(null);
+    },
+    [],
+  );
 
   return (
     <div className="av-player fade-in">
@@ -48,7 +66,7 @@ export function GamePlayer({ game }: { game: Game }) {
           <button type="button" className="btn yellow" onClick={() => setPaused((p) => !p)}>
             {paused ? "REANUDAR" : "PAUSA"}
           </button>
-          <button type="button" className="btn magenta">
+          <button type="button" className="btn magenta" onClick={() => setOver(true)}>
             FIN
           </button>
           <Link href={`/juegos/${game.id}`} className="btn ghost">
@@ -86,6 +104,8 @@ export function GamePlayer({ game }: { game: Game }) {
           <span>CARGA · 1MB</span>
         </div>
       </div>
+
+      {over && <GameOverModal score={score} name={name} onNameChange={setTypedName} onRestart={restart} />}
     </div>
   );
 }
