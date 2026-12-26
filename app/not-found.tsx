@@ -8,7 +8,7 @@ export default function NotFound() {
         PANTALLA NO ENCONTRADA
       </p>
       <p style={{ color: "var(--ink-faint)", margin: "0 0 32px" }}>Este juego o esta página no existe en el vault.</p>
-      <Link href="/" className="btn lg">
+      <Link href="/juegos" className="btn lg">
         VOLVER A LA BIBLIOTECA
       </Link>
     </div>
