@@ -1,6 +1,6 @@
 # SPEC 04 — Supabase y autenticación
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 01, SPEC 02
 > **Fecha:** 2026-12-26
 > **Objetivo:** Conectar la app a Supabase y reemplazar la sesión simulada de `/acceso` por cuentas reales con correo y contraseña.
