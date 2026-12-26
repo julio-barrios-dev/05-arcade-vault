@@ -701,7 +701,8 @@
 }
 
 /* ROCAS */
-.rocas-canvas { display: block; width: 100%; height: 100%; }
+/* Recibe el foco desde el código, no con Tab: no necesita contorno. */
+.rocas-canvas { display: block; width: 100%; height: 100%; outline: 0; }
 .rocas-start {
   z-index: 5;
   width: 100%;

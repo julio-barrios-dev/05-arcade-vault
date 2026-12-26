@@ -15,6 +15,8 @@ const HELD_KEYS: Record<string, keyof RocasInput> = {
   ArrowRight: "right",
   ArrowUp: "thrust",
 };
+// Teclas que desplazan la página si no se cancela su acción.
+const SCROLL_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"]);
 type Props = {
   status: PlayerStatus;
   onStart: () => void;
@@ -65,15 +67,32 @@ export function RocasScreen({ status, onStart, onStats }: Props) {
     });
     return () => cancelAnimationFrame(frame);
   }, [status]);
+  // Si el foco quedara en PAUSA o en REANUDAR, el espacio pulsaría ese botón.
+  useEffect(() => {
+    if (status === "playing") canvasRef.current?.focus({ preventScroll: true });
+  }, [status]);
   useEffect(() => {
     const game = gameRef.current;
     if (!game || (status !== "ready" && status !== "playing")) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.repeat) return;
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
+      if (e.code === "Space" && e.target instanceof Element) {
+        // El espacio acciona el botón o el enlace con foco. En los enlaces hay que hacerlo a mano.
+        const control = e.target.closest<HTMLElement>("a, button");
+        if (control instanceof HTMLAnchorElement) {
+          e.preventDefault();
+          if (!e.repeat) control.click();
+        }
+        if (control) return;
+      }
       if (status === "ready") {
-        if (e.code === "Space") start();
+        if (e.code !== "Space") return;
+        e.preventDefault();
+        if (!e.repeat) start();
         return;
       }
+      if (SCROLL_KEYS.has(e.code)) e.preventDefault();
+      if (e.repeat) return;
       if (e.code === "Space") game.fire();
       const control = HELD_KEYS[e.code];
       if (control) game.input[control] = true;
@@ -92,7 +111,13 @@ export function RocasScreen({ status, onStart, onStats }: Props) {
   }, [status]);
   return (
     <>
-      <canvas ref={canvasRef} className="rocas-canvas" role="img" aria-label="Partida de ROCAS" />
+      <canvas
+        ref={canvasRef}
+        className="rocas-canvas"
+        tabIndex={-1}
+        role="img"
+        aria-label="Partida de ROCAS"
+      />
       {status === "ready" && (
         <button type="button" className="crt-content rocas-start" onClick={onStart}>
           <span className="rocas-start-title neon-yellow">
