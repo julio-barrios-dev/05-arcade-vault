@@ -1068,9 +1068,10 @@ dialog.modal-bd::backdrop { background: transparent; }
 .reveal.in { opacity: 1; transform: none; }
 
 /* Listas, títulos y enlaces del Inicio: conservan el aspecto de los <div> de la plantilla. */
-.feature-grid, .mini-rail, .stats-inner { list-style: none; padding: 0; }
-.feature-grid, .mini-rail, h3.ft-title, h3.mini-title { margin: 0; }
-h3.ft-title, h3.mini-title { font-weight: 400; }
+.feature-grid, .mini-rail, .stats-inner, .ticker, .top-list { list-style: none; }
+.feature-grid, .mini-rail, .stats-inner { padding: 0; }
+.feature-grid, .mini-rail, .ticker, .top-list { margin: 0; }
+h3.ft-title, h3.mini-title, h3.ac-title { margin: 0; font-weight: 400; }
 a.mini-card { display: block; height: 100%; }
 
 /* ===== ACTIVITY (leaderboard + ticker) ===== */
