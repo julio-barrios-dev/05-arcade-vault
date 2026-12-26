@@ -60,7 +60,8 @@ La validación vive en `lib/auth.ts`:
 ```ts
 export type AuthField = "username" | "email" | "password";
 
-export const AUTH_LIMITS = { usernameMin: 3, usernameMax: 10, passwordMin: 8 };
+// passwordMax se mide en bytes, como lo hace Supabase.
+export const AUTH_LIMITS = { usernameMin: 3, usernameMax: 10, passwordMin: 8, passwordMax: 72 };
 
 export type AuthResult =
   | { status: "ok" }
@@ -101,6 +102,7 @@ Ese dato lo puede editar su dueño, así que solo sirve para mostrarlo. El nombr
 | Correo vacío, mal formado o rechazado    | `Escribe un correo electrónico válido.`                                 |
 | Correo ya registrado                     | `Ya existe una cuenta con ese correo.`                                  |
 | Contraseña corta o débil, al registrarse | `Usa una contraseña de al menos 8 caracteres.`                          |
+| Contraseña de más de 72 bytes            | `Usa una contraseña más corta.`                                         |
 | Contraseña vacía, al entrar              | `Escribe tu contraseña.`                                                |
 | Correo o contraseña incorrectos          | `Correo o contraseña incorrectos.`                                      |
 | Demasiados intentos                      | `Demasiados intentos. Espera unos minutos.`                             |
