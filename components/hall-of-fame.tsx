@@ -2,20 +2,32 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { RankingNotice } from "@/components/ranking-notice";
 import type { Game } from "@/lib/games";
-import { seededScores, type ScoreRow } from "@/lib/scores";
+import { formatDate, getPlayerBest, getRanking, type ScoreRow } from "@/lib/scores";
 import { useSession } from "@/lib/session";
+import { useRemote } from "@/lib/use-remote";
+
+const ROWS = 12;
 
 const youColor = { color: "var(--yellow)" };
 
 export function HallOfFame({ games }: { games: Game[] }) {
   const user = useSession();
-  const [game, setGame] = useState(games[0]);
-  const rows = seededScores(game.id.length * 23 + 7, 12);
+  // Abre en un juego que guarda puntajes: los demás tienen el ranking vacío.
+  const [game, setGame] = useState(() => games.find((g) => g.playable) ?? games[0]);
 
-  // Marca propia inventada, como en la plantilla: todavía no hay puntajes reales.
-  const youRank = 8 + (game.id.length % 4);
-  const youScore = rows[5].score - 2400 || 9999;
+  const { remote: ranking, retry } = useRemote(game.playable ? game.id : null, () =>
+    getRanking(game.id, ROWS),
+  );
+  const rows = ranking.status === "ready" ? ranking.data : [];
+
+  const userId = user?.id;
+  const { remote: own, retry: retryOwn } = useRemote(
+    game.playable && userId ? `${game.id}:${userId}` : null,
+    async () => (userId ? getPlayerBest(game.id, userId) : null),
+  );
+  const you = own.status === "ready" ? own.data : null;
 
   return (
     <div className="av-hall fade-in">
@@ -40,52 +52,91 @@ export function HallOfFame({ games }: { games: Game[] }) {
         ))}
       </div>
 
-      <div className="podium">
-        <PodiumSlot row={rows[1]} metal="silver" />
-        <PodiumSlot row={rows[0]} metal="gold" />
-        <PodiumSlot row={rows[2]} metal="bronze" />
-      </div>
-
-      <div className="hall-table" role="table" aria-label={`Puntajes de ${game.title}`}>
-        <div className="th" role="row">
-          <div role="columnheader">RANGO</div>
-          <div role="columnheader">JUGADOR</div>
-          <div role="columnheader">PUNTUACIÓN</div>
-          <div role="columnheader">FECHA</div>
+      {rows.length === 0 ? (
+        <div className="hall-table">
+          <RankingNotice
+            state={
+              !game.playable ? "simulated" : ranking.status === "ready" ? "empty" : ranking.status
+            }
+            onRetry={() => {
+              retry();
+              retryOwn();
+            }}
+          />
         </div>
-        {rows.map((r, i) => (
-          <div
-            key={r.name + i}
-            role="row"
-            className={"tr" + (i < 3 ? ` top${i + 1}` : "")}
-            style={{ animationDelay: `${i * 50}ms` }}
-          >
-            <div role="cell" className="rk">#{String(r.rank).padStart(2, "0")}</div>
-            <div role="cell" className="pl">{r.name}</div>
-            <div role="cell" className="sc">{r.score.toLocaleString("es-ES")}</div>
-            <div role="cell" className="dt">{r.date}</div>
+      ) : (
+        <>
+          <div className="podium">
+            <PodiumSlot row={rows[1]} metal="silver" />
+            <PodiumSlot row={rows[0]} metal="gold" />
+            <PodiumSlot row={rows[2]} metal="bronze" />
           </div>
-        ))}
-        {user && (
-          <>
-            <div className="tr you-label" role="row">
-              <div role="cell">▸ TU MEJOR MARCA EN {game.title}</div>
+
+          <div className="hall-table" role="table" aria-label={`Puntajes de ${game.title}`}>
+            <div className="th" role="row">
+              <div role="columnheader">RANGO</div>
+              <div role="columnheader">JUGADOR</div>
+              <div role="columnheader">PUNTUACIÓN</div>
+              <div role="columnheader">FECHA</div>
             </div>
-            <div className="tr you" role="row" style={{ animationDelay: `${rows.length * 50 + 50}ms` }}>
-              <div role="cell" className="rk" style={youColor}>#{String(youRank).padStart(2, "0")}</div>
-              <div role="cell" className="pl" style={youColor}>{user.name}</div>
+            {rows.map((r, i) => (
               <div
-                role="cell"
-                className="sc"
-                style={{ ...youColor, textShadow: "0 0 6px rgba(245,255,0,0.5)" }}
+                key={r.id}
+                role="row"
+                className={"tr" + (i < 3 ? ` top${i + 1}` : "")}
+                style={{ animationDelay: `${i * 50}ms` }}
               >
-                {youScore.toLocaleString("es-ES")}
+                <div role="cell" className="rk">
+                  #{String(r.rank).padStart(2, "0")}
+                </div>
+                <div role="cell" className="pl">
+                  {r.name}
+                </div>
+                <div role="cell" className="sc">
+                  {r.score.toLocaleString("es-ES")}
+                </div>
+                <div role="cell" className="dt">
+                  {formatDate(r.date)}
+                </div>
               </div>
-              <div role="cell" className="dt">11/05/2026</div>
+            ))}
+            {user && you && (
+              <>
+                <div className="tr you-label" role="row">
+                  <div role="cell">▸ TU MEJOR MARCA EN {game.title}</div>
+                </div>
+                <div
+                  className="tr you"
+                  role="row"
+                  style={{ animationDelay: `${rows.length * 50 + 50}ms` }}
+                >
+                  <div role="cell" className="rk" style={youColor}>
+                    #{String(you.rank).padStart(2, "0")}
+                  </div>
+                  <div role="cell" className="pl" style={youColor}>
+                    {user.name}
+                  </div>
+                  <div
+                    role="cell"
+                    className="sc"
+                    style={{ ...youColor, textShadow: "0 0 6px rgba(245,255,0,0.5)" }}
+                  >
+                    {you.score.toLocaleString("es-ES")}
+                  </div>
+                  <div role="cell" className="dt">
+                    {formatDate(you.date)}
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+          {user && own.status === "error" && (
+            <div className="hall-table">
+              <RankingNotice state="error" onRetry={retryOwn} />
             </div>
-          </>
-        )}
-      </div>
+          )}
+        </>
+      )}
 
       <div style={{ textAlign: "center", marginTop: 32 }}>
         <Link href="/juegos" className="btn lg">
@@ -98,24 +149,27 @@ export function HallOfFame({ games }: { games: Game[] }) {
 
 const PLACES = { gold: "01", silver: "02", bronze: "03" } as const;
 
-function PodiumSlot({ row, metal }: { row: ScoreRow; metal: keyof typeof PLACES }) {
+function PodiumSlot({ row, metal }: { row: ScoreRow | undefined; metal: keyof typeof PLACES }) {
   const champion = metal === "gold";
 
   return (
     <div className={`podium-slot ${metal}`}>
       {champion && (
-        <div className="pixel" style={{ fontSize: 9, color: "var(--gold)", letterSpacing: "0.18em" }}>
+        <div
+          className="pixel"
+          style={{ fontSize: 9, color: "var(--gold)", letterSpacing: "0.18em" }}
+        >
           CAMPEÓN
         </div>
       )}
       <div className="rank-num" style={champion ? { fontSize: 36, marginTop: 4 } : undefined}>
         {PLACES[metal]}
       </div>
-      <div className="name">{row.name}</div>
+      <div className="name">{row?.name ?? "—"}</div>
       <div className="score" style={champion ? { fontSize: 20 } : undefined}>
-        {row.score.toLocaleString("es-ES")}
+        {row?.score.toLocaleString("es-ES") ?? "—"}
       </div>
-      <div className="date">{row.date}</div>
+      <div className="date">{row ? formatDate(row.date) : "—"}</div>
     </div>
   );
 }

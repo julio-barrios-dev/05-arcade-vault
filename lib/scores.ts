@@ -1,4 +1,5 @@
 import { getSupabase } from "@/lib/supabase/client";
+import type { Database } from "@/lib/supabase/database.types";
 
 export type SaveResult =
   | { status: "saved" }
@@ -6,7 +7,7 @@ export type SaveResult =
   | { status: "too-many" } // demasiados puntajes en un minuto
   | { status: "error" };
 
-const SAVE_TIMEOUT = 15_000;
+const TIMEOUT = 15_000; // de cada pedido, en milisegundos
 
 /** Identifica una partida terminada: reintentar con el mismo id no duplica el puntaje. */
 export function newScoreId(): string {
@@ -27,7 +28,7 @@ export async function saveScore(input: { id: string; gameId: string; score: numb
     const { error } = await supabase
       .from("scores")
       .insert({ id: input.id, game_id: input.gameId, score: input.score })
-      .abortSignal(AbortSignal.timeout(SAVE_TIMEOUT));
+      .abortSignal(AbortSignal.timeout(TIMEOUT));
 
     if (!error) return { status: "saved" };
     switch (error.code) {
@@ -46,34 +47,78 @@ export async function saveScore(input: { id: string; gameId: string; score: numb
 }
 
 export type ScoreRow = {
+  id: string;
   rank: number;
   name: string;
   score: number;
-  date: string; // "DD/MM/2026"
+  date: string; // ISO 8601
 };
 
-const PLAYERS = [
-  "PX_KAI", "NEONFOX", "Z3R0COOL", "M00NRYU", "VAULT_07", "GLITCHA",
-  "ATARI_KID", "CYBER_LU", "MAGENTA88", "SCANLINE", "BIT_LORD", "ARKADYA",
-  "DROID_X", "RGB_QUEEN", "PIXEL_DAD", "RETROVIRA", "VECTORX", "JOY_STK",
-];
+export type GameStats = { best: number | null; plays: number };
 
-export function seededScores(seed: number, count = 12): ScoreRow[] {
-  let s = seed;
-  const rand = () => (s = (s * 9301 + 49297) % 233280) / 233280;
-  const used = new Set<string>();
-  const rows: ScoreRow[] = [];
-  for (let i = 0; i < count; i++) {
-    let name: string;
-    do {
-      name = PLAYERS[Math.floor(rand() * PLAYERS.length)];
-    } while (used.has(name) && used.size < PLAYERS.length);
-    used.add(name);
-    const base = Math.floor(50000 + rand() * 250000);
-    const score = base - i * Math.floor(2000 + rand() * 4000);
-    const day = String(1 + Math.floor(rand() * 28)).padStart(2, "0");
-    const mon = String(1 + Math.floor(rand() * 12)).padStart(2, "0");
-    rows.push({ rank: i + 1, name, score: Math.max(score, 1000), date: `${day}/${mon}/2026` });
-  }
-  return rows.sort((a, b) => b.score - a.score).map((r, i) => ({ ...r, rank: i + 1 }));
+const RANKED_COLUMNS = "id, rank, username, score, created_at";
+
+// Las lecturas lanzan un error si fallan: `useRemote` lo convierte en un estado.
+function connect() {
+  const supabase = getSupabase();
+  if (!supabase) throw new Error("Puntajes: falta configurar Supabase.");
+  return { supabase, signal: AbortSignal.timeout(TIMEOUT) };
+}
+
+// En una vista, los tipos generados marcan todas las columnas como opcionales.
+type RankedRow = Database["public"]["Views"]["ranked_scores"]["Row"];
+
+function toScoreRow(row: Pick<RankedRow, "id" | "rank" | "username" | "score" | "created_at">): ScoreRow {
+  return {
+    id: row.id!,
+    rank: row.rank!,
+    name: row.username!,
+    score: row.score!,
+    date: row.created_at!,
+  };
+}
+
+/** Los primeros puestos de un juego. */
+export async function getRanking(gameId: string, limit: number): Promise<ScoreRow[]> {
+  const { supabase, signal } = connect();
+  const { data, error } = await supabase
+    .from("ranked_scores")
+    .select(RANKED_COLUMNS)
+    .eq("game_id", gameId)
+    .order("rank")
+    .limit(limit)
+    .abortSignal(signal);
+  if (error) throw error;
+  return data.map(toScoreRow);
+}
+
+/** La mejor marca de un jugador en un juego, con su puesto real. */
+export async function getPlayerBest(gameId: string, playerId: string): Promise<ScoreRow | null> {
+  const { supabase, signal } = connect();
+  const { data, error } = await supabase
+    .from("ranked_scores")
+    .select(RANKED_COLUMNS)
+    .eq("game_id", gameId)
+    .eq("player_id", playerId)
+    .order("rank")
+    .limit(1)
+    .abortSignal(signal);
+  if (error) throw error;
+  return data.length > 0 ? toScoreRow(data[0]) : null;
+}
+
+/** Récord y partidas de todos los juegos, por id. */
+export async function getGameStats(): Promise<Map<string, GameStats>> {
+  const { supabase, signal } = connect();
+  const { data, error } = await supabase
+    .from("game_stats")
+    .select("game_id, best, plays")
+    .abortSignal(signal);
+  if (error) throw error;
+  return new Map(data.map((row) => [row.game_id!, { best: row.best, plays: row.plays! }]));
+}
+
+/** Fecha corta en la zona horaria de quien mira, p. ej. "26/12/2026". */
+export function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", year: "numeric" });
 }

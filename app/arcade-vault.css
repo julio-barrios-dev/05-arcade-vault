@@ -948,6 +948,11 @@ dialog.modal-bd::backdrop { background: transparent; }
   color: var(--yellow); letter-spacing: 0.16em; background: rgba(245,255,0,0.04);
   border-bottom: 1px solid var(--line-2);
 }
+/* Rankings sin filas: carga, falla o tabla vacía. */
+.rank-notice { padding: 40px 20px; text-align: center; font-family: var(--mono); font-size: 12px; line-height: 1.6; letter-spacing: 0.08em; color: var(--ink-dim); }
+.rank-notice p { margin: 0; }
+.rank-notice.failed p { color: var(--magenta); }
+.rank-notice .btn { margin-top: 16px; }
 @keyframes rise {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }

@@ -1,9 +1,20 @@
+"use client";
+
 import Link from "next/link";
+import { RankingNotice } from "@/components/ranking-notice";
 import type { Game } from "@/lib/games";
-import { seededScores } from "@/lib/scores";
+import { formatDate, getGameStats, getRanking } from "@/lib/scores";
+import { useRemote } from "@/lib/use-remote";
+
+const ROWS = 10;
 
 export function GameDetail({ game }: { game: Game }) {
-  const scores = seededScores(game.id.length * 17 + 3, 10);
+  const { remote: allStats } = useRemote("stats", getGameStats);
+  const { remote: ranking, retry } = useRemote(game.playable ? game.id : null, () =>
+    getRanking(game.id, ROWS),
+  );
+  const stats = allStats.status === "ready" ? allStats.data.get(game.id) : undefined;
+  const scores = ranking.status === "ready" ? ranking.data : [];
 
   return (
     <div className="av-detail fade-in">
@@ -23,12 +34,12 @@ export function GameDetail({ game }: { game: Game }) {
           <div className="stat-strip">
             <div>
               <div className="l">Partidas</div>
-              <div className="v">—</div>
+              <div className="v">{stats?.plays.toLocaleString("es-ES") ?? "—"}</div>
             </div>
             <div>
               <div className="l">Mejor global</div>
               <div className="v" style={{ color: "var(--magenta)", textShadow: "0 0 6px rgba(255,0,110,0.5)" }}>
-                —
+                {stats?.best?.toLocaleString("es-ES") ?? "—"}
               </div>
             </div>
             <div>
@@ -52,13 +63,19 @@ export function GameDetail({ game }: { game: Game }) {
       <aside>
         <div className="leaderboard">
           <h2>MEJORES PUNTUACIONES</h2>
+          {scores.length === 0 && (
+            <RankingNotice
+              state={!game.playable ? "simulated" : ranking.status === "ready" ? "empty" : ranking.status}
+              onRetry={retry}
+            />
+          )}
           <ol>
-            {scores.map((r, i) => (
-              <li key={r.name} className={"lb-row" + (i < 3 ? ` top${i + 1}` : "")}>
+            {scores.map((r) => (
+              <li key={r.id} className={"lb-row" + (r.rank <= 3 ? ` top${r.rank}` : "")}>
                 <div className="rk">#{String(r.rank).padStart(2, "0")}</div>
                 <div className="pl">
                   {r.name}
-                  <div style={{ fontSize: 10, color: "var(--ink-faint)", letterSpacing: "0.1em" }}>{r.date}</div>
+                  <div style={{ fontSize: 10, color: "var(--ink-faint)", letterSpacing: "0.1em" }}>{formatDate(r.date)}</div>
                 </div>
                 <div className="sc">{r.score.toLocaleString("es-ES")}</div>
               </li>

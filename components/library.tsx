@@ -3,10 +3,14 @@
 import { useState } from "react";
 import { GameCard } from "@/components/game-card";
 import { CATS, type Game } from "@/lib/games";
+import { getGameStats } from "@/lib/scores";
+import { useRemote } from "@/lib/use-remote";
 
 export function Library({ games }: { games: Game[] }) {
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState<(typeof CATS)[number]>("TODOS");
+  // Una sola consulta para todas las tarjetas.
+  const { remote: stats } = useRemote("stats", getGameStats);
 
   const filtered = games.filter(
     (game) =>
@@ -50,7 +54,11 @@ export function Library({ games }: { games: Game[] }) {
 
       <div className="av-grid">
         {filtered.map((game) => (
-          <GameCard key={game.id} game={game} />
+          <GameCard
+            key={game.id}
+            game={game}
+            best={stats.status === "ready" ? stats.data.get(game.id)?.best : null}
+          />
         ))}
         {filtered.length === 0 && (
           <div

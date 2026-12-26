@@ -4,7 +4,12 @@ import Link from "next/link";
 import { useRef, type MouseEvent } from "react";
 import type { Game } from "@/lib/games";
 
-export function GameCard({ game }: { game: Game }) {
+type Props = {
+  game: Game;
+  best: number | null | undefined; // sin valor: no hay puntajes, o todavía no se conocen
+};
+
+export function GameCard({ game, best }: Props) {
   const tiltRef = useRef<HTMLAnchorElement>(null);
 
   const onMouseMove = (e: MouseEvent) => {
@@ -50,7 +55,7 @@ export function GameCard({ game }: { game: Game }) {
         <div className="row">
           <div className="score-badge">
             <span>MEJOR PUNTUACIÓN</span>
-            <b>—</b>
+            <b>{best?.toLocaleString("es-ES") ?? "—"}</b>
           </div>
           <span className={`btn${btnColor}`}>JUGAR</span>
         </div>
