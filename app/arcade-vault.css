@@ -1198,6 +1198,22 @@ a.mini-card { display: block; height: 100%; }
   /* Fin de juego: el botón de guardar va debajo del campo. */
   .modal .input-row { flex-direction: column; }
   .modal .input-row input { flex: none; }
+
+  /* Inicio, portada: DESLIZA baja para no quedar sobre los botones. */
+  .home-hero { padding-bottom: 88px; }
+  .hero-scroll { bottom: -60px; }
+
+  /* Inicio, actividad: las tarjetas no superan el ancho y se ven las 7 puntuaciones. */
+  .activity-grid { grid-template-columns: minmax(0, 1fr); }
+  .ticker { max-height: none; }
+  .ac-title { white-space: normal; line-height: 1.5; }
+  .top-list { padding-left: 12px; padding-right: 12px; }
+  .top-row { grid-template-columns: 30px minmax(0, 1fr) auto; gap: 8px; }
+  .top-row::before { left: 30px; }
+
+  /* Inicio, precios: la tarjeta no supera el ancho, y el sello queda en pantalla. */
+  .pricing-grid { grid-template-columns: minmax(0, 1fr); }
+  .pc-amount { flex-wrap: wrap; }
 }
 
 /* misc */
