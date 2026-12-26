@@ -1,6 +1,6 @@
 # SPEC 01 — MVP visual de Arcade Vault
 
-> **Estado:** Aprovado
+> **Estado:** Implementado
 > **Depende de:** ninguno
 > **Fecha:** 2026-12-25
 > **Objetivo:** Implementar en Next.js las 5 pantallas de `references/templates/` con datos mock y sin ningún juego real.

@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Arcade Vault: plataforma para jugar online y competir por la mayor cantidad de puntos. Se desarrolla con Spec Driven Design (flujo `/spec` → `/spec-impl`), siguiendo las prácticas de las skills `Klerith/fernando-skills` (`npx skills@latest add Klerith/fernando-skills`).
 
-Estado actual: la base visual ya está portada (estilos, tokens, fuentes y fondos), pero faltan las pantallas: `app/page.tsx` y el `metadata` de `app/layout.tsx` todavía son los de Create Next App. No hay tests ni framework de testing configurado.
+Estado actual: el MVP visual está implementado (`specs/01-mvp-visual.md`): las 5 pantallas, con datos mock (`lib/`), sesión simulada en `localStorage` y componentes en `components/`. Todavía no hay juegos jugables, backend, autenticación real ni puntajes persistentes. No hay tests ni framework de testing configurado.
 
 - **`specs/`**: specs numerados (`NN-slug.md`) y `.spec-config.yml`, que configura `/spec-impl`.
 - **`references/templates/`**: prototipo de referencia (React 18 en el navegador). Es la fuente del diseño; no se modifica ni se importa desde la app.

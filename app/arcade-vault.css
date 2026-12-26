@@ -76,6 +76,12 @@
   20%, 24%, 55% { opacity: 0.35; }
 }
 
+/* ===== foco por teclado ===== */
+/* Los campos de texto no usan esta regla: ya cambian de borde al recibir foco. */
+:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+/* El clip-path de .btn recorta un contorno exterior, así que va por dentro. */
+.btn:focus-visible { outline-offset: -5px; }
+
 /* ===== navbar ===== */
 .av-nav {
   position: sticky;
