@@ -1,0 +1,109 @@
+"use client";
+import { useEffect, useEffectEvent, useRef } from "react";
+import type { PlayerStatus } from "@/components/game-player";
+import {
+  createRocas,
+  ROCAS_HEIGHT,
+  ROCAS_WIDTH,
+  type RocasGame,
+  type RocasInput,
+  type RocasStats,
+} from "@/lib/rocas";
+const MAX_PIXEL_RATIO = 2;
+const HELD_KEYS: Record<string, keyof RocasInput> = {
+  ArrowLeft: "left",
+  ArrowRight: "right",
+  ArrowUp: "thrust",
+};
+type Props = {
+  status: PlayerStatus;
+  onStart: () => void;
+  onStats: (stats: RocasStats) => void; // solo cuando cambia algún valor
+};
+// Cada montaje es una partida: para reiniciar, se cambia la `key`.
+export function RocasScreen({ status, onStart, onStats }: Props) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const gameRef = useRef<RocasGame>(null);
+  const start = useEffectEvent(onStart);
+  const report = useEffectEvent(onStats);
+  // La partida usa el azar: se crea en el navegador, y no al prerenderizar la página.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+    const game = createRocas();
+    gameRef.current = game;
+    // También se ejecuta al empezar a observar, y así dibuja el primer cuadro.
+    const observer = new ResizeObserver(() => {
+      const ratio = Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO);
+      canvas.width = Math.round(canvas.clientWidth * ratio);
+      canvas.height = Math.round(canvas.clientHeight * ratio);
+      ctx.setTransform(canvas.width / ROCAS_WIDTH, 0, 0, canvas.height / ROCAS_HEIGHT, 0, 0);
+      game.draw(ctx);
+    });
+    observer.observe(canvas);
+    return () => {
+      observer.disconnect();
+      gameRef.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    const game = gameRef.current;
+    const ctx = canvasRef.current?.getContext("2d");
+    if (status !== "playing" || !game || !ctx) return;
+    let reported = game.stats;
+    let last: number | null = null; // el primer cuadro no cuenta el tiempo en pausa
+    let frame = requestAnimationFrame(function tick(now) {
+      game.update(last === null ? 0 : (now - last) / 1000);
+      last = now;
+      game.draw(ctx);
+      if (game.stats !== reported) {
+        reported = game.stats;
+        report(reported);
+      }
+      frame = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [status]);
+  useEffect(() => {
+    const game = gameRef.current;
+    if (!game || (status !== "ready" && status !== "playing")) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.repeat) return;
+      if (status === "ready") {
+        if (e.code === "Space") start();
+        return;
+      }
+      if (e.code === "Space") game.fire();
+      const control = HELD_KEYS[e.code];
+      if (control) game.input[control] = true;
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      const control = HELD_KEYS[e.code];
+      if (control) game.input[control] = false;
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      Object.assign(game.input, { left: false, right: false, thrust: false });
+    };
+  }, [status]);
+  return (
+    <>
+      <canvas ref={canvasRef} className="rocas-canvas" role="img" aria-label="Partida de ROCAS" />
+      {status === "ready" && (
+        <button type="button" className="crt-content rocas-start" onClick={onStart}>
+          <span className="rocas-start-title neon-yellow">
+            <span className="for-keyboard">PULSA ESPACIO PARA EMPEZAR</span>
+            <span className="for-touch">TOCA PARA EMPEZAR</span>
+          </span>
+          <span className="rocas-controls for-keyboard">
+            ← → GIRAR · ↑ PROPULSAR · ESPACIO DISPARAR · P PAUSA
+          </span>
+        </button>
+      )}
+    </>
+  );
+}

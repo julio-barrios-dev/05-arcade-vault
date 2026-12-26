@@ -2,34 +2,51 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { GameOverModal } from "@/components/game-over-modal";
+import { RocasScreen } from "@/components/rocas-screen";
 import type { Game } from "@/lib/games";
+import type { RocasStats } from "@/lib/rocas";
 import { useSession } from "@/lib/session";
-const LIVES = 3; // fijas: todavía no hay un juego que las quite
-type PlayerStatus = "ready" | "playing" | "paused" | "over";
+const LIVES = 3;
+const INITIAL_STATS: RocasStats = { score: 0, lives: LIVES, level: 1 };
+export type PlayerStatus = "ready" | "playing" | "paused" | "over";
 export function GamePlayer({ game }: { game: Game }) {
   const user = useSession();
-  const [score, setScore] = useState(0);
-  const [status, setStatus] = useState<PlayerStatus>("playing");
+  const isRocas = game.id === "rocas"; // los demás juegos son simulados
+  const initialStatus = isRocas ? "ready" : "playing";
+  const [stats, setStats] = useState(INITIAL_STATS);
+  const [status, setStatus] = useState<PlayerStatus>(initialStatus);
+  const [round, setRound] = useState(0);
   const [typedName, setTypedName] = useState<string | null>(null);
   const paused = status === "paused";
   const name = typedName ?? user?.name ?? "INVITADO";
-  const level = 1 + Math.floor(score / 2500);
+  const { score, lives, level } = stats;
   useEffect(() => {
-    if (status !== "playing") return;
-    const timer = setInterval(() => setScore((s) => s + Math.floor(10 + Math.random() * 90)), 220);
+    if (isRocas || status !== "playing") return;
+    const timer = setInterval(() => {
+      setStats((s) => {
+        const score = s.score + Math.floor(10 + Math.random() * 90);
+        return { ...s, score, level: 1 + Math.floor(score / 2500) };
+      });
+    }, 220);
     return () => clearInterval(timer);
-  }, [status]);
+  }, [isRocas, status]);
+  const updateStats = (next: RocasStats) => {
+    setStats(next);
+    if (next.lives === 0) setStatus("over");
+  };
   const restart = () => {
-    setScore(0);
+    setStats(INITIAL_STATS);
     setStatus("playing");
+    setRound((r) => r + 1);
   };
   // Next oculta la pantalla sin desmontarla: al salir se descarta la partida.
   useLayoutEffect(
     () => () => {
-      restart();
+      setStats(INITIAL_STATS);
+      setStatus(initialStatus);
       setTypedName(null);
     },
-    [],
+    [initialStatus],
   );
   return (
     <div className="av-player fade-in">
@@ -48,8 +65,9 @@ export function GamePlayer({ game }: { game: Game }) {
           <div className="hud-stat lives">
             <div className="l">Vidas</div>
             <div className="v">
-              <span role="img" aria-label={`${LIVES} vidas`}>
-                {"♥ ".repeat(LIVES).trim()}
+              <span role="img" aria-label={`${lives} ${lives === 1 ? "vida" : "vidas"}`}>
+                {"♥ ".repeat(lives)}
+                <span className="lost">{"♥ ".repeat(LIVES - lives)}</span>
               </span>
             </div>
           </div>
@@ -76,13 +94,22 @@ export function GamePlayer({ game }: { game: Game }) {
       </div>
       <div className="crt">
         <div className="crt-screen">
-          <div className="game-arena" aria-hidden="true">
-            <div className="grid-floor" />
-            <div className="enemy e1" />
-            <div className="enemy e2" />
-            <div className="enemy e3" />
-            <div className="player-ship" />
-          </div>
+          {isRocas ? (
+            <RocasScreen
+              key={round}
+              status={status}
+              onStart={() => setStatus("playing")}
+              onStats={updateStats}
+            />
+          ) : (
+            <div className="game-arena" aria-hidden="true">
+              <div className="grid-floor" />
+              <div className="enemy e1" />
+              <div className="enemy e2" />
+              <div className="enemy e3" />
+              <div className="player-ship" />
+            </div>
+          )}
           {paused && (
             <div
               role="status"

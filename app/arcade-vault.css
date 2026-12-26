@@ -589,6 +589,7 @@
 .hud-stat .l { font-family: var(--mono); font-size: 10px; color: var(--ink-faint); letter-spacing: 0.14em; text-transform: uppercase; }
 .hud-stat .v { font-family: var(--pixel); font-size: 16px; color: var(--cyan); text-shadow: 0 0 6px rgba(0,245,255,0.5); }
 .hud-stat.lives .v { color: var(--magenta); text-shadow: 0 0 6px rgba(255,0,110,0.5); }
+.hud-stat.lives .lost { opacity: 0.25; }
 .hud-stat.level .v { color: var(--yellow); text-shadow: 0 0 6px rgba(245,255,0,0.5); }
 .hud-actions { display: flex; gap: 10px; }
 
@@ -697,6 +698,26 @@
 .game-arena .e3 { top: 14%; left: 50%; background: var(--yellow); box-shadow: 0 0 8px var(--yellow); animation: drift 2.8s ease-in-out infinite; }
 @keyframes drift {
   50% { transform: translate(20px, 10px); }
+}
+
+/* ROCAS */
+.rocas-canvas { display: block; width: 100%; height: 100%; }
+.rocas-start {
+  z-index: 5;
+  width: 100%;
+  flex-direction: column; gap: 18px;
+  padding: 20px;
+  border: 0;
+  background: rgba(0,0,0,0.6);
+  cursor: pointer;
+}
+.rocas-start:focus-visible { outline-offset: -8px; }
+.rocas-start-title { font-size: 16px; line-height: 1.6; }
+.rocas-controls { font-family: var(--mono); font-size: 12px; line-height: 1.8; color: var(--ink-dim); letter-spacing: 0.1em; }
+.for-touch { display: none; }
+@media (pointer: coarse) {
+  .for-keyboard { display: none; }
+  .for-touch { display: inline; }
 }
 
 /* game over modal */

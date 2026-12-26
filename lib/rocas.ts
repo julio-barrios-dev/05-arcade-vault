@@ -297,6 +297,19 @@ class Particle {
     ctx.restore();
   }
 }
+// Tiempo restante del disparo triple, en la esquina superior izquierda.
+function drawTripleShot(ctx: CanvasRenderingContext2D, seconds: number) {
+  // En pantallas chicas el texto se agranda para medir al menos 11 px reales.
+  const size = Math.max(15, (11 * ROCAS_WIDTH) / ctx.canvas.clientWidth);
+  ctx.save();
+  setGlow(ctx, MAGENTA);
+  ctx.fillStyle = MAGENTA;
+  ctx.font = `bold ${size}px monospace`;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+  ctx.fillText(`3x ${seconds.toFixed(1)}s`, size, size);
+  ctx.restore();
+}
 export function createRocas(): RocasGame {
   const input: RocasInput = { left: false, right: false, thrust: false };
   const ship = new Ship();
@@ -411,6 +424,7 @@ export function createRocas(): RocasGame {
       for (const entity of [...particles, ...rocks, ...powerUps, ...bullets, ship]) {
         entity.draw(ctx);
       }
+      if (ship.tripleShot > 0) drawTripleShot(ctx, ship.tripleShot);
     },
   };
 }
