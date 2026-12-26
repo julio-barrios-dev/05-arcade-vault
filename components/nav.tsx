@@ -22,7 +22,8 @@ function NavView({ pathname }: { pathname: string }) {
   const [open, setOpen] = useState(false);
   const user = useSession();
 
-  const inLibrary = pathname === "/" || pathname.startsWith("/juegos/");
+  const inHome = pathname === "/";
+  const inLibrary = pathname === "/juegos" || pathname.startsWith("/juegos/");
   const inHall = pathname === "/salon";
   const inAuth = pathname === "/acceso";
 
@@ -43,7 +44,8 @@ function NavView({ pathname }: { pathname: string }) {
           </div>
         </Link>
         <div className="links">
-          <Link {...linkProps("/", inLibrary)}>Biblioteca</Link>
+          <Link {...linkProps("/", inHome)}>Inicio</Link>
+          <Link {...linkProps("/juegos", inLibrary)}>Biblioteca</Link>
           <Link {...linkProps("/salon", inHall)}>Salón de la Fama</Link>
         </div>
         <div className="spacer" />
@@ -82,7 +84,10 @@ function NavView({ pathname }: { pathname: string }) {
         <div className="pixel neon-cyan" style={{ fontSize: 11, marginBottom: 16 }}>
           MENÚ
         </div>
-        <Link {...linkProps("/", inLibrary)} onClick={close}>
+        <Link {...linkProps("/", inHome)} onClick={close}>
+          Inicio
+        </Link>
+        <Link {...linkProps("/juegos", inLibrary)} onClick={close}>
           Biblioteca
         </Link>
         <Link {...linkProps("/salon", inHall)} onClick={close}>
