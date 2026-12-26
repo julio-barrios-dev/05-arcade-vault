@@ -1,13 +1,10 @@
 "use server";
 
 import { Resend } from "resend";
-import { validateContact, type ContactResult } from "@/lib/contact";
+import { CONTACT_SEND_ERROR, validateContact, type ContactResult } from "@/lib/contact";
 import { buildContactEmail } from "@/lib/contact-email";
 
-const SEND_ERROR: ContactResult = {
-  status: "error",
-  message: "No pudimos enviar tu mensaje. Inténtalo de nuevo en unos minutos.",
-};
+const SEND_ERROR: ContactResult = { status: "error", message: CONTACT_SEND_ERROR };
 
 /** Envía al equipo un mensaje del formulario de contacto. */
 export async function sendContactMessage(formData: FormData): Promise<ContactResult> {

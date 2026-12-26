@@ -1,3 +1,4 @@
+import { ContactForm } from "@/components/contact-form";
 import { HighlightIcon, type HighlightIconKind } from "@/components/highlight-icon";
 import { Reveal } from "@/components/reveal";
 import type { GameColor } from "@/lib/games";
@@ -84,6 +85,7 @@ function Contact() {
             </li>
           </ul>
         </div>
+        <ContactForm />
       </div>
     </section>
   );

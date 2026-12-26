@@ -8,6 +8,8 @@ export type ContactField = keyof ContactMessage;
 
 export const CONTACT_LIMITS = { name: 60, email: 254, msg: 2000 };
 
+export const CONTACT_SEND_ERROR = "No pudimos enviar tu mensaje. Inténtalo de nuevo en unos minutos.";
+
 export type ContactResult =
   | { status: "sent" }
   | { status: "invalid"; field: ContactField; message: string }
@@ -19,7 +21,7 @@ export type ContactValidation =
 
 const FIELDS: ContactField[] = ["name", "email", "msg"];
 
-const EMPTY_MESSAGES: Record<ContactField, string> = {
+const INVALID_MESSAGES: Record<ContactField, string> = {
   name: "Escribe tu nombre.",
   email: "Escribe un correo electrónico válido.",
   msg: "Escribe un mensaje.",
@@ -37,12 +39,12 @@ export function validateContact(input: Record<ContactField, unknown>): ContactVa
   };
 
   for (const field of FIELDS) {
-    if (!data[field]) return { ok: false, field, message: EMPTY_MESSAGES[field] };
+    if (!data[field]) return { ok: false, field, message: INVALID_MESSAGES[field] };
     if (data[field].length > CONTACT_LIMITS[field]) {
       return { ok: false, field, message: `Este campo admite hasta ${CONTACT_LIMITS[field]} caracteres.` };
     }
+    if (field === "email" && !EMAIL.test(data.email)) return { ok: false, field, message: INVALID_MESSAGES.email };
   }
-  if (!EMAIL.test(data.email)) return { ok: false, field: "email", message: EMPTY_MESSAGES.email };
 
   return { ok: true, data };
 }

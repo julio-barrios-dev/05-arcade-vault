@@ -1259,6 +1259,11 @@ a.mini-card { display: block; height: 100%; }
 .highlight-row, .contact-tips { list-style: none; padding: 0; margin-bottom: 0; }
 .contact-tips { margin-top: 0; }
 
+/* Formulario de contacto: lo que la plantilla no tiene. */
+.contact-error { margin: 0 0 12px; font-family: var(--mono); font-size: 13px; line-height: 1.5; color: var(--magenta); }
+.contact-form .btn:disabled { opacity: 0.6; cursor: wait; }
+.contact-extra { position: absolute; left: -9999px; }
+
 /* Teléfonos: la plantilla se desborda a lo ancho en estas pantallas. */
 @media (max-width: 480px) {
   /* Detalle: cada estadística ocupa una fila, con la etiqueta y el valor enfrentados. */
