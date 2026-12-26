@@ -142,6 +142,14 @@
   .av-nav .coin-counter { display: none; }
   .av-nav .hamburger { display: inline-flex; }
 }
+/* La plantilla se desborda en teléfonos y corta el botón ≡: aquí se compacta la barra. */
+@media (max-width: 480px) {
+  .av-nav { gap: 12px; }
+  .av-nav .spacer { display: none; }
+  .av-nav .logo-mark { flex-shrink: 0; }
+  .av-nav .btn { padding: 12px; }
+  .av-nav .auth-btn { margin-left: auto; min-width: 0; overflow-wrap: anywhere; }
+}
 
 .av-mobile-panel {
   position: fixed;
@@ -186,6 +194,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  text-align: center; /* los .btn que son enlaces no centran por defecto, como sí hace <button> */
   gap: 10px;
   padding: 12px 20px;
   font-family: var(--pixel);
@@ -913,6 +922,30 @@ dialog.modal-bd::backdrop { background: transparent; }
   .av-hall { padding: 0 16px; }
   .av-detail { padding: 0 16px; margin: 24px auto; }
   .av-player { padding: 0 16px 32px; }
+}
+
+/* Teléfonos: la plantilla se desborda a lo ancho en estas pantallas. */
+@media (max-width: 480px) {
+  /* Detalle: cada estadística ocupa una fila, con la etiqueta y el valor enfrentados. */
+  .stat-strip { grid-template-columns: 1fr; }
+  .stat-strip > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .stat-strip .v { margin-top: 0; }
+  .detail-actions .btn { flex: 1 1 100%; padding-left: 12px; padding-right: 12px; }
+
+  /* Salón: la fecha pasa debajo del jugador. */
+  .hall-table .th, .hall-table .tr:not(.you-label) { grid-template-columns: 44px minmax(0, 1fr) 84px; gap: 2px 10px; }
+  .hall-table .th { font-size: 8px; letter-spacing: 0; }
+  .hall-table .th > :nth-child(odd), .hall-table .tr:not(.you-label) > :nth-child(odd) { grid-row: 1 / span 2; }
+  .hall-table .th > :nth-child(4), .hall-table .tr > .dt { grid-column: 2; grid-row: 2; }
+  .hall-table .tr .dt { font-size: 10px; }
+
+  /* Reproductor: los botones se reparten el ancho; REANUDAR es más largo que PAUSA. */
+  .hud-actions { width: 100%; flex-wrap: wrap; }
+  .hud-actions .btn { flex: 1; padding: 12px 10px; }
+
+  /* Fin de juego: el botón de guardar va debajo del campo. */
+  .modal .input-row { flex-direction: column; }
+  .modal .input-row input { flex: none; }
 }
 
 /* misc */

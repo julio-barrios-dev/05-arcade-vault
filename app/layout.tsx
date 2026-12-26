@@ -1,15 +1,19 @@
 import type { Metadata } from "next";
-import { Courier_Prime, JetBrains_Mono, Press_Start_2P } from "next/font/google";
+import { Courier_Prime, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { Footer } from "@/components/footer";
 import { Nav } from "@/components/nav";
 import "./globals.css";
 
 // adjustFontFallback: false evita que un Arial ajustado se cuele antes que las
 // fuentes de respaldo del diseño (p. ej. en glifos como ▶ o ★).
-const pressStart = Press_Start_2P({
+//
+// Press Start 2P es local: next/font/google descarga una variante que en Windows
+// dibuja las letras hasta 1 px distintas a las de la plantilla.
+const pressStart = localFont({
+  src: "./fonts/press-start-2p-latin.woff2",
   variable: "--font-press-start",
   weight: "400",
-  subsets: ["latin"],
   adjustFontFallback: false,
 });
 
