@@ -150,7 +150,8 @@
   display: flex; flex-direction: column; gap: 8px;
 }
 .av-mobile-panel.open { transform: translateX(0); }
-.av-mobile-panel a {
+.av-mobile-panel a,
+.av-mobile-panel button {
   padding: 14px 12px;
   font-family: var(--pixel);
   font-size: 11px;
@@ -158,6 +159,15 @@
   border-bottom: 1px dashed var(--line-2);
 }
 .av-mobile-panel a.active { color: var(--cyan); }
+/* "Cerrar sesión" es un <button>: se iguala al aspecto de los enlaces. */
+.av-mobile-panel button {
+  background: none;
+  border-width: 0 0 1px;
+  text-align: left;
+  letter-spacing: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
 .av-mobile-backdrop {
   position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 55;
   opacity: 0; pointer-events: none; transition: opacity 180ms;
