@@ -1,3 +1,4 @@
+import type { GameColor } from "@/lib/games";
 import { getSupabase } from "@/lib/supabase/client";
 import type { Database } from "@/lib/supabase/database.types";
 
@@ -55,6 +56,17 @@ export type ScoreRow = {
 };
 
 export type GameStats = { best: number | null; plays: number };
+
+export type RecentScore = {
+  id: string;
+  name: string;
+  game: string; // título del juego
+  color: GameColor;
+  score: number;
+  date: string; // ISO 8601
+};
+
+export type TopPlayer = { rank: number; name: string; score: number };
 
 const RANKED_COLUMNS = "id, rank, username, score, created_at";
 
@@ -116,6 +128,48 @@ export async function getGameStats(): Promise<Map<string, GameStats>> {
     .abortSignal(signal);
   if (error) throw error;
   return new Map(data.map((row) => [row.game_id!, { best: row.best, plays: row.plays! }]));
+}
+
+/** Las últimas puntuaciones guardadas, de cualquier juego. */
+export async function getRecentScores(limit: number): Promise<RecentScore[]> {
+  const { supabase, signal } = connect();
+  const { data, error } = await supabase
+    .from("scores")
+    .select("id, score, created_at, games (title, color), profiles (username)")
+    .order("created_at", { ascending: false })
+    .limit(limit)
+    .abortSignal(signal);
+  if (error) throw error;
+  return data.map((row) => ({
+    id: row.id,
+    name: row.profiles.username,
+    game: row.games.title,
+    color: row.games.color as GameColor, // la tabla lo valida con un check
+    score: row.score,
+    date: row.created_at,
+  }));
+}
+
+/** Los jugadores con mayor suma de sus mejores marcas en cada juego. */
+export async function getTopPlayers(limit: number): Promise<TopPlayer[]> {
+  const { supabase, signal } = connect();
+  const { data, error } = await supabase
+    .from("top_players")
+    .select("rank, username, score")
+    .order("rank")
+    .limit(limit)
+    .abortSignal(signal);
+  if (error) throw error;
+  return data.map((row) => ({ rank: row.rank!, name: row.username!, score: row.score! }));
+}
+
+/** Tiempo transcurrido, p. ej. "hace 2 min", "hace 3 h" o "hace 5 d". */
+export function formatAgo(iso: string, now: number): string {
+  // El reloj de quien mira puede estar atrasado respecto del servidor.
+  const minutes = Math.max(1, Math.floor((now - Date.parse(iso)) / 60_000));
+  if (minutes < 60) return `hace ${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  return hours < 24 ? `hace ${hours} h` : `hace ${Math.floor(hours / 24)} d`;
 }
 
 /** Fecha corta en la zona horaria de quien mira, p. ej. "26/12/2026". */

@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { FeatureIcon, type FeatureIconKind } from "@/components/feature-icon";
 import { HomeSilhouettes } from "@/components/home-silhouettes";
+import { LiveActivity } from "@/components/live-activity";
 import { MiniCard } from "@/components/mini-card";
 import { Reveal } from "@/components/reveal";
 import { CreateAccountButton, StartFreeButton } from "@/components/signup-cta";
-import { RECENT_SCORES, TOP_PLAYERS } from "@/lib/activity";
 import type { Game, GameColor } from "@/lib/games";
 
 const FEATURES: { icon: FeatureIconKind; title: string; desc: string; color: GameColor }[] = [
@@ -74,7 +74,7 @@ export function Home({ games }: { games: Game[] }) {
         <Stats gameCount={games.length} />
       </Reveal>
       <Reveal>
-        <LiveActivity />
+        <Activity />
       </Reveal>
       <Reveal>
         <Pricing />
@@ -191,45 +191,11 @@ function Stats({ gameCount }: { gameCount: number }) {
   );
 }
 
-function LiveActivity() {
+function Activity() {
   return (
     <section className="home-section">
       <SectionHead number="03" title="ACTIVIDAD EN VIVO" color="yellow" />
-      <div className="activity-grid">
-        <div className="activity-card">
-          <div className="ac-head">
-            <h3 className="ac-title pixel">▸ ÚLTIMAS PUNTUACIONES</h3>
-          </div>
-          <ul className="ticker">
-            {RECENT_SCORES.map((r, i) => (
-              <li key={r.player} className="tick-row" style={{ animationDelay: `${i * 60}ms` }}>
-                <span className={`tk-p neon-${r.color}`}>{r.player}</span>
-                <span className="tk-mid">▸ {r.game}</span>
-                <span className="tk-s">+{r.score.toLocaleString("es-ES")}</span>
-                <span className="tk-t">{r.ago}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="activity-card">
-          <div className="ac-head">
-            <h3 className="ac-title pixel neon-magenta">▸ TOP JUGADORES · HOY</h3>
-            <Link href="/salon" className="lb-link">
-              VER SALÓN →
-            </Link>
-          </div>
-          <ol className="top-list">
-            {TOP_PLAYERS.map((p) => (
-              <li key={p.rank} className={"top-row" + (p.rank <= 3 ? ` top${p.rank}` : "")}>
-                <span className="tp-rk">#{String(p.rank).padStart(2, "0")}</span>
-                <span className="tp-p">{p.player}</span>
-                <span className="tp-s">{p.score.toLocaleString("es-ES")}</span>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </div>
+      <LiveActivity />
     </section>
   );
 }
