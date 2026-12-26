@@ -1,6 +1,6 @@
 # SPEC 05 — ROCAS jugable
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 01
 > **Fecha:** 2026-12-26
 > **Objetivo:** Convertir ROCAS en el primer juego jugable de la plataforma, adaptando el juego de asteroides de referencia al reproductor.
