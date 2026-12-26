@@ -31,12 +31,17 @@ function Hero() {
       <div className="kicker pixel neon-yellow">▸ ACERCA DE</div>
       <h1 className="about-title">ACERCA DE ARCADE VAULT</h1>
       <p className="about-mission">
-        ARCADE VAULT nació del amor por los videojuegos clásicos. Nuestra misión es preservar y celebrar los arcades
-        que definieron una generación, haciéndolos accesibles para todos, en cualquier lugar y sin costo.
+        ARCADE VAULT nació del amor por los videojuegos clásicos. Nuestra misión es preservar y
+        celebrar los arcades que definieron una generación, haciéndolos accesibles para todos, en
+        cualquier lugar y sin costo.
       </p>
       <ul className="highlight-row">
         {HIGHLIGHTS.map(({ icon, text, color }, i) => (
-          <li key={icon} className={"highlight " + color} style={{ transitionDelay: `${i * 80}ms` }}>
+          <li
+            key={icon}
+            className={"highlight " + color}
+            style={{ transitionDelay: `${i * 80}ms` }}
+          >
             <HighlightIcon kind={icon} />
             <div className="hl-text pixel">{text}</div>
           </li>
@@ -68,7 +73,8 @@ function Contact() {
           <div className="kicker pixel neon-cyan">▸ CONTACTO</div>
           <h2 className="contact-title">CONTÁCTANOS</h2>
           <p className="contact-sub">
-            ¿Tienes alguna sugerencia, quieres proponer un juego, o simplemente quieres saludar? Escríbenos.
+            ¿Tienes alguna sugerencia, quieres proponer un juego, o simplemente quieres saludar?
+            Escríbenos.
           </p>
           <ul className="contact-tips">
             <li className="tip">
