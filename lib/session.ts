@@ -12,11 +12,11 @@ import {
   type SignUpInput,
 } from "@/lib/auth";
 import { getSupabase } from "@/lib/supabase/client";
-export type SessionUser = { name: string };
+export type SessionUser = { id: string; name: string };
 const CONNECTION_FAILURE: AuthResult = { status: "error", message: AUTH_CONNECTION_ERROR };
 const listeners = new Set<() => void>();
 let started = false;
-// `getSnapshot` debe devolver la misma referencia mientras el nombre no cambie.
+// `getSnapshot` debe devolver la misma referencia mientras los datos no cambien.
 let currentUser: SessionUser | null = null;
 // Se ejecuta una sola vez, con el primer componente que usa la sesión.
 function start() {
@@ -33,9 +33,12 @@ function start() {
 function update(session: Session | null) {
   // Su dueño puede editar este dato: solo sirve para mostrarlo.
   const username: unknown = session?.user.user_metadata.username;
-  const name = typeof username === "string" && username !== "" ? username : null;
-  if (name === (currentUser?.name ?? null)) return;
-  currentUser = name === null ? null : { name };
+  const next =
+    session && typeof username === "string" && username !== ""
+      ? { id: session.user.id, name: username }
+      : null;
+  if (next?.id === currentUser?.id && next?.name === currentUser?.name) return;
+  currentUser = next;
   listeners.forEach((listener) => listener());
 }
 function getSnapshot(): SessionUser | null {

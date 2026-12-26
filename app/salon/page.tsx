@@ -1,5 +1,6 @@
 import { HallOfFame } from "@/components/hall-of-fame";
+import { getGames } from "@/lib/catalog";
 
-export default function HallPage() {
-  return <HallOfFame />;
+export default async function HallPage() {
+  return <HallOfFame games={await getGames()} />;
 }
