@@ -1254,6 +1254,10 @@ a.mini-card { display: block; height: 100%; }
 .term-body .success { margin-top: 12px; color: var(--green); text-shadow: 0 0 6px rgba(0,255,136,0.45); font-weight: 700; white-space: pre-wrap; }
 .term-body .caret { animation: blink 1s steps(1) infinite; }
 
+/* Listas de Acerca de: conservan el aspecto de los <div> de la plantilla. */
+.highlight-row, .contact-tips { list-style: none; padding: 0; margin-bottom: 0; }
+.contact-tips { margin-top: 0; }
+
 /* Teléfonos: la plantilla se desborda a lo ancho en estas pantallas. */
 @media (max-width: 480px) {
   /* Detalle: cada estadística ocupa una fila, con la etiqueta y el valor enfrentados. */
