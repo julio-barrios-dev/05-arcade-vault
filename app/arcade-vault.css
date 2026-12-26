@@ -1263,6 +1263,8 @@ a.mini-card { display: block; height: 100%; }
 .contact-error { margin: 0 0 12px; font-family: var(--mono); font-size: 13px; line-height: 1.5; color: var(--magenta); }
 .contact-form .btn:disabled { opacity: 0.6; cursor: wait; }
 .contact-extra { position: absolute; left: -9999px; }
+/* Un nombre largo sin espacios se parte en vez de ensanchar la terminal. */
+.term-body .success { overflow-wrap: anywhere; }
 
 /* Teléfonos: la plantilla se desborda a lo ancho en estas pantallas. */
 @media (max-width: 480px) {
@@ -1298,6 +1300,11 @@ a.mini-card { display: block; height: 100%; }
   /* Inicio, precios: la tarjeta no supera el ancho, y el sello queda en pantalla. */
   .pricing-grid { grid-template-columns: minmax(0, 1fr); }
   .pc-amount { flex-wrap: wrap; }
+
+  /* Acerca de, contacto: el título y el formulario no superan el ancho. */
+  .contact-grid { grid-template-columns: minmax(0, 1fr); }
+  .contact-title { font-size: min(22px, 6vw); }
+  .contact-form .btn { padding-left: 12px; padding-right: 12px; }
 }
 
 /* misc */
