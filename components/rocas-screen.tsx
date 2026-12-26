@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useEffectEvent, useRef } from "react";
+import { useEffect, useEffectEvent, useRef, type RefObject } from "react";
 import type { PlayerStatus } from "@/components/game-player";
 import {
   createRocas,
@@ -17,16 +17,23 @@ const HELD_KEYS: Record<string, keyof RocasInput> = {
 };
 // Teclas que desplazan la página si no se cancela su acción.
 const SCROLL_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"]);
+const TOUCH_BUTTONS: { control: keyof RocasInput | "fire"; symbol: string; label: string }[] = [
+  // \uFE0E pide el símbolo como texto: sin eso, algunos teléfonos muestran un emoji.
+  { control: "left", symbol: "◀\uFE0E", label: "Girar a la izquierda" },
+  { control: "right", symbol: "▶\uFE0E", label: "Girar a la derecha" },
+  { control: "thrust", symbol: "▲\uFE0E", label: "Propulsar" },
+  { control: "fire", symbol: "FUEGO", label: "Disparar" },
+];
 type Props = {
+  gameRef: RefObject<RocasGame | null>;
   status: PlayerStatus;
   running: boolean; // en juego, o mostrando la última explosión
   onStatusChange: (status: PlayerStatus) => void;
   onStats: (stats: RocasStats) => void; // solo cuando cambia algún valor
 };
 // Cada montaje es una partida: para reiniciar, se cambia la `key`.
-export function RocasScreen({ status, running, onStatusChange, onStats }: Props) {
+export function RocasScreen({ gameRef, status, running, onStatusChange, onStats }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const gameRef = useRef<RocasGame>(null);
   const changeStatus = useEffectEvent(onStatusChange);
   const report = useEffectEvent(onStats);
   // La partida usa el azar: se crea en el navegador, y no al prerenderizar la página.
@@ -49,7 +56,7 @@ export function RocasScreen({ status, running, onStatusChange, onStats }: Props)
       observer.disconnect();
       gameRef.current = null;
     };
-  }, []);
+  }, [gameRef]);
   useEffect(() => {
     const game = gameRef.current;
     const ctx = canvasRef.current?.getContext("2d");
@@ -67,7 +74,7 @@ export function RocasScreen({ status, running, onStatusChange, onStats }: Props)
       frame = requestAnimationFrame(tick);
     });
     return () => cancelAnimationFrame(frame);
-  }, [running]);
+  }, [gameRef, running]);
   // Si el foco quedara en PAUSA o en REANUDAR, el espacio pulsaría ese botón.
   useEffect(() => {
     if (status === "playing") canvasRef.current?.focus({ preventScroll: true });
@@ -114,7 +121,7 @@ export function RocasScreen({ status, running, onStatusChange, onStats }: Props)
       window.removeEventListener("keyup", onKeyUp);
       Object.assign(game.input, { left: false, right: false, thrust: false });
     };
-  }, [status, running]);
+  }, [gameRef, status, running]);
   // Al cambiar de ventana o de pestaña se pausa. Al volver, la partida sigue en pausa.
   useEffect(() => {
     if (status !== "playing") return;
@@ -154,5 +161,37 @@ export function RocasScreen({ status, running, onStatusChange, onStats }: Props)
         </button>
       )}
     </>
+  );
+}
+// Solo se ven en pantallas táctiles. Al pausar, RocasScreen suelta los que estén apretados.
+export function RocasTouchControls({ gameRef, status }: Pick<Props, "gameRef" | "status">) {
+  const setHeld = (control: keyof RocasInput, held: boolean) => {
+    if (gameRef.current) gameRef.current.input[control] = held;
+  };
+  return (
+    <div className="rocas-touch" onContextMenu={(e) => e.preventDefault()}>
+      {TOUCH_BUTTONS.map(({ control, symbol, label }) => (
+        <button
+          key={control}
+          type="button"
+          className={`btn ${control === "fire" ? "magenta" : ""}`}
+          tabIndex={-1}
+          aria-label={label}
+          onPointerDown={(e) => {
+            e.preventDefault(); // el foco se queda en el juego
+            if (e.button !== 0 || status !== "playing") return;
+            // Con la captura, soltar el dedo fuera del botón también lo suelta.
+            e.currentTarget.setPointerCapture(e.pointerId);
+            if (control === "fire") gameRef.current?.fire();
+            else setHeld(control, true);
+          }}
+          onLostPointerCapture={() => {
+            if (control !== "fire") setHeld(control, false);
+          }}
+        >
+          {symbol}
+        </button>
+      ))}
+    </div>
   );
 }

@@ -1,10 +1,10 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { GameOverModal } from "@/components/game-over-modal";
-import { RocasScreen } from "@/components/rocas-screen";
+import { RocasScreen, RocasTouchControls } from "@/components/rocas-screen";
 import type { Game } from "@/lib/games";
-import type { RocasStats } from "@/lib/rocas";
+import type { RocasGame, RocasStats } from "@/lib/rocas";
 import { useSession } from "@/lib/session";
 const LIVES = 3;
 const INITIAL_STATS: RocasStats = { score: 0, lives: LIVES, level: 1 };
@@ -18,6 +18,7 @@ export function GamePlayer({ game }: { game: Game }) {
   const [status, setStatus] = useState<PlayerStatus>(initialStatus);
   const [modalOpen, setModalOpen] = useState(false);
   const [round, setRound] = useState(0);
+  const rocasRef = useRef<RocasGame>(null); // la crea RocasScreen y la usan también los botones táctiles
   const [typedName, setTypedName] = useState<string | null>(null);
   const paused = status === "paused";
   const ending = status === "over" && !modalOpen; // perdió la última vida y falta el modal
@@ -117,6 +118,7 @@ export function GamePlayer({ game }: { game: Game }) {
           {isRocas ? (
             <RocasScreen
               key={round}
+              gameRef={rocasRef}
               status={status}
               running={status === "playing" || ending}
               onStatusChange={setStatus}
@@ -162,6 +164,7 @@ export function GamePlayer({ game }: { game: Game }) {
           <span>CARGA · 1MB</span>
         </div>
       </div>
+      {isRocas && <RocasTouchControls gameRef={rocasRef} status={status} />}
       {modalOpen && (
         <GameOverModal score={score} name={name} onNameChange={setTypedName} onRestart={restart} />
       )}
