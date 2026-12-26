@@ -3,6 +3,7 @@ import { FeatureIcon, type FeatureIconKind } from "@/components/feature-icon";
 import { HomeSilhouettes } from "@/components/home-silhouettes";
 import { MiniCard } from "@/components/mini-card";
 import { Reveal } from "@/components/reveal";
+import { CreateAccountButton, StartFreeButton } from "@/components/signup-cta";
 import { RECENT_SCORES, TOP_PLAYERS } from "@/lib/activity";
 import { GAMES, type GameColor } from "@/lib/games";
 
@@ -114,9 +115,7 @@ function Hero() {
           <Link href="/juegos" className="btn xl pulse">
             ▶ EXPLORAR JUEGOS
           </Link>
-          <Link href="/acceso?modo=registro" className="btn xl magenta">
-            ✦ CREAR CUENTA
-          </Link>
+          <CreateAccountButton />
         </div>
         <div className="hero-scroll" aria-hidden="true">
           <span>DESLIZA</span>
@@ -253,9 +252,7 @@ function Pricing() {
               <li key={benefit}>{`✔ ${benefit}`}</li>
             ))}
           </ul>
-          <Link href="/acceso?modo=registro" className="btn xl pulse" style={{ width: "100%" }}>
-            EMPEZAR GRATIS →
-          </Link>
+          <StartFreeButton />
           <div className="pc-foot">No pedimos tarjeta. Nunca lo haremos.</div>
           <div className="pc-stamp pixel">
             FREE
