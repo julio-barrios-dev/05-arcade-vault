@@ -74,7 +74,7 @@ export function GameOverModal({ score, name, onNameChange, onRestart }: Props) {
           <button ref={restartRef} type="button" className="btn" onClick={restart}>
             JUGAR DE NUEVO
           </button>
-          <Link href="/" className="btn magenta">
+          <Link href="/juegos" className="btn magenta">
             VOLVER AL VAULT
           </Link>
         </div>
