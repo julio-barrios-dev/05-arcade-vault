@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { GameOverModal } from "@/components/game-over-modal";
+import { GameOverModal, type SaveState } from "@/components/game-over-modal";
 import { RocasScreen, RocasTouchControls } from "@/components/rocas-screen";
 import type { Game } from "@/lib/games";
 import type { RocasGame, RocasStats } from "@/lib/rocas";
+import { newScoreId, saveScore } from "@/lib/scores";
 import { useSession } from "@/lib/session";
 const LIVES = 3;
 const INITIAL_STATS: RocasStats = { score: 0, lives: LIVES, level: 1 };
@@ -19,10 +20,11 @@ export function GamePlayer({ game }: { game: Game }) {
   const [modalOpen, setModalOpen] = useState(false);
   const [round, setRound] = useState(0);
   const rocasRef = useRef<RocasGame>(null); // la crea RocasScreen y la usan también los botones táctiles
-  const [typedName, setTypedName] = useState<string | null>(null);
+  const [saveState, setSaveState] = useState<SaveState>("saving");
+  const scoreIdRef = useRef<string>(null); // la partida terminada que muestra el modal
   const paused = status === "paused";
   const ending = status === "over" && !modalOpen; // perdió la última vida y falta el modal
-  const name = typedName ?? user?.name ?? "INVITADO";
+  const name = user?.name ?? "INVITADO";
   const { score, lives, level } = stats;
   useEffect(() => {
     if (isRocas || status !== "playing") return;
@@ -39,15 +41,39 @@ export function GamePlayer({ game }: { game: Game }) {
     const timer = setTimeout(() => setModalOpen(true), MODAL_DELAY);
     return () => clearTimeout(timer);
   }, [ending]);
-  const finish = () => {
+  const save = async (id: string, finalScore: number) => {
+    setSaveState("saving");
+    const result = await saveScore({ id, gameId: game.id, score: finalScore });
+    // Si ya empezó otra partida o se cambió de pantalla, el resultado no se muestra.
+    if (scoreIdRef.current === id) setSaveState(result.status);
+  };
+  // Se llama una sola vez por partida, desde un evento: un efecto podría repetirse.
+  const endGame = (finalScore: number) => {
+    if (scoreIdRef.current) return;
     setStatus("over");
+    if (!game.playable) return setSaveState("simulated");
+    if (!user) return setSaveState("guest");
+    if (finalScore === 0) return setSaveState("no-points");
+    const id = newScoreId();
+    scoreIdRef.current = id;
+    void save(id, finalScore);
+  };
+  const retrySave = () => {
+    if (scoreIdRef.current) void save(scoreIdRef.current, score);
+  };
+  const finish = () => {
+    // El motor puede tener puntos que React todavía no mostró.
+    const final = rocasRef.current?.stats ?? stats;
+    setStats(final);
+    endGame(final.score);
     setModalOpen(true);
   };
   const updateStats = (next: RocasStats) => {
     setStats(next);
-    if (next.lives === 0) setStatus("over");
+    if (next.lives === 0) endGame(next.score);
   };
   const restart = () => {
+    scoreIdRef.current = null;
     setStats(INITIAL_STATS);
     setStatus("playing");
     setModalOpen(false);
@@ -59,7 +85,7 @@ export function GamePlayer({ game }: { game: Game }) {
       setStats(INITIAL_STATS);
       setStatus(initialStatus);
       setModalOpen(false);
-      setTypedName(null);
+      scoreIdRef.current = null;
     },
     [initialStatus],
   );
@@ -166,7 +192,12 @@ export function GamePlayer({ game }: { game: Game }) {
       </div>
       {isRocas && <RocasTouchControls gameRef={rocasRef} status={status} />}
       {modalOpen && (
-        <GameOverModal score={score} name={name} onNameChange={setTypedName} onRestart={restart} />
+        <GameOverModal
+          score={score}
+          saveState={saveState}
+          onRetry={retrySave}
+          onRestart={restart}
+        />
       )}
     </div>
   );

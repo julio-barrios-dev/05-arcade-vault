@@ -1,3 +1,50 @@
+import { getSupabase } from "@/lib/supabase/client";
+
+export type SaveResult =
+  | { status: "saved" }
+  | { status: "rejected" } // el puntaje no es válido para ese juego
+  | { status: "too-many" } // demasiados puntajes en un minuto
+  | { status: "error" };
+
+const SAVE_TIMEOUT = 15_000;
+
+/** Identifica una partida terminada: reintentar con el mismo id no duplica el puntaje. */
+export function newScoreId(): string {
+  // `crypto.randomUUID` no existe al abrir el sitio por HTTP desde un teléfono.
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40; // versión 4
+  bytes[8] = (bytes[8] & 0x3f) | 0x80; // variante
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
+}
+
+/** Guarda el puntaje a nombre de la cuenta con sesión iniciada. */
+export async function saveScore(input: { id: string; gameId: string; score: number }): Promise<SaveResult> {
+  try {
+    const supabase = getSupabase();
+    if (!supabase) return { status: "error" };
+
+    const { error } = await supabase
+      .from("scores")
+      .insert({ id: input.id, game_id: input.gameId, score: input.score })
+      .abortSignal(AbortSignal.timeout(SAVE_TIMEOUT));
+
+    if (!error) return { status: "saved" };
+    switch (error.code) {
+      case "23505": // el id ya existe: un envío anterior llegó, pero se perdió su respuesta
+        return { status: "saved" };
+      case "AV001":
+        return { status: "rejected" };
+      case "AV002":
+        return { status: "too-many" };
+      default:
+        return { status: "error" };
+    }
+  } catch {
+    return { status: "error" };
+  }
+}
+
 export type ScoreRow = {
   rank: number;
   name: string;
