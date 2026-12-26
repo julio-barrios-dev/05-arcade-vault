@@ -1,10 +1,56 @@
 import Link from "next/link";
+import { FeatureIcon, type FeatureIconKind } from "@/components/feature-icon";
 import { HomeSilhouettes } from "@/components/home-silhouettes";
+import { MiniCard } from "@/components/mini-card";
+import { Reveal } from "@/components/reveal";
+import { GAMES, type GameColor } from "@/lib/games";
+
+const FEATURES: { icon: FeatureIconKind; title: string; desc: string; color: GameColor }[] = [
+  {
+    icon: "gamepad",
+    title: "JUEGOS CLÁSICOS",
+    desc: "Bloque Buster, Caída, Serpentina y muchos más. Los mejores arcades de todos los tiempos en un solo lugar.",
+    color: "cyan",
+  },
+  {
+    icon: "free",
+    title: "100% GRATIS",
+    desc: "Sin suscripciones, sin pagos ocultos. Todos los juegos disponibles de forma gratuita.",
+    color: "yellow",
+  },
+  {
+    icon: "trophy",
+    title: "LADDER BOARDS",
+    desc: "Compite con jugadores de todo el mundo. Escala el ranking y demuestra quién es el mejor.",
+    color: "magenta",
+  },
+  {
+    icon: "rocket",
+    title: "SIEMPRE CRECIENDO",
+    desc: "Agregamos nuevos juegos constantemente. Vuelve seguido, siempre habrá algo nuevo que jugar.",
+    color: "green",
+  },
+];
+
+const STATS = [
+  { value: GAMES.length, unit: "JUEGOS", note: "Y CONTANDO" },
+  { value: "MILES", unit: "DE PARTIDAS", note: "JUGADAS CADA DÍA" },
+  { value: "GLOBAL", unit: "RANKING", note: "COMPITE CON EL MUNDO" },
+];
 
 export function Home() {
   return (
     <div className="home fade-in">
       <Hero />
+      <Reveal>
+        <Features />
+      </Reveal>
+      <Reveal>
+        <GamesPreview />
+      </Reveal>
+      <Reveal>
+        <Stats />
+      </Reveal>
     </div>
   );
 }
@@ -41,6 +87,71 @@ function Hero() {
           <span className="arrow">▼</span>
         </div>
       </div>
+    </section>
+  );
+}
+
+function SectionHead({ number, title, color }: { number: string; title: string; color: GameColor }) {
+  return (
+    <div className="section-head">
+      <div className={`kicker pixel neon-${color}`}>{`// ${number}`}</div>
+      <h2 className="section-title">{title}</h2>
+      <div className="section-rule" />
+    </div>
+  );
+}
+
+function Features() {
+  return (
+    <section className="home-section">
+      <SectionHead number="01" title="¿POR QUÉ ARCADE VAULT?" color="magenta" />
+      <ul className="feature-grid">
+        {FEATURES.map((f, i) => (
+          <li key={f.title} className={`feature-card ${f.color}`} style={{ transitionDelay: `${i * 80}ms` }}>
+            <FeatureIcon kind={f.icon} />
+            <h3 className="ft-title pixel">{f.title}</h3>
+            <div className="ft-desc">{f.desc}</div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function GamesPreview() {
+  return (
+    <section className="home-section">
+      <SectionHead number="02" title="JUEGOS DISPONIBLES AHORA" color="cyan" />
+      <ul className="mini-rail">
+        {GAMES.slice(0, 6).map((game) => (
+          <li key={game.id}>
+            <MiniCard game={game} />
+          </li>
+        ))}
+      </ul>
+      <div style={{ textAlign: "center", marginTop: 24 }}>
+        <Link href="/juegos" className="btn lg">
+          VER TODOS LOS JUEGOS →
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+function Stats() {
+  return (
+    <section className="home-stats">
+      {/* La plantilla no le pone título: solo lo oyen los lectores de pantalla. */}
+      <h2 className="sr-only">Estadísticas</h2>
+      <ul className="stats-inner">
+        {STATS.map((s, i) => (
+          <li key={s.unit} className="stat-block" style={{ transitionDelay: `${i * 90}ms` }}>
+            <div className="stat-n neon-yellow">{s.value}</div>
+            <div className="stat-u pixel">{s.unit}</div>
+            <div className="stat-s">{s.note}</div>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

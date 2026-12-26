@@ -1067,6 +1067,12 @@ dialog.modal-bd::backdrop { background: transparent; }
 .reveal { opacity: 0; transform: translateY(24px); transition: opacity 600ms ease, transform 600ms ease; }
 .reveal.in { opacity: 1; transform: none; }
 
+/* Listas, títulos y enlaces del Inicio: conservan el aspecto de los <div> de la plantilla. */
+.feature-grid, .mini-rail, .stats-inner { list-style: none; padding: 0; }
+.feature-grid, .mini-rail, h3.ft-title, h3.mini-title { margin: 0; }
+h3.ft-title, h3.mini-title { font-weight: 400; }
+a.mini-card { display: block; height: 100%; }
+
 /* ===== ACTIVITY (leaderboard + ticker) ===== */
 .activity-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px; }
 @media (max-width: 900px) { .activity-grid { grid-template-columns: 1fr; } }
