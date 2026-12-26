@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useLayoutEffect, useState, type FormEvent } from "react";
-import { signIn, signOut } from "@/lib/session";
+import { signIn, signOut, signUp } from "@/lib/session";
 
 type Tab = "in" | "up";
 
@@ -25,7 +25,7 @@ function AuthFormView({ urlTab }: { urlTab: Tab }) {
   // La pestaña elegida a mano tiene prioridad sobre la de la URL.
   const [chosenTab, setChosenTab] = useState<Tab | null>(null);
   const tab = chosenTab ?? urlTab;
-  const [user, setUser] = useState("");
+  const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -33,18 +33,17 @@ function AuthFormView({ urlTab }: { urlTab: Tab }) {
   useLayoutEffect(
     () => () => {
       setChosenTab(null);
-      setUser("");
+      setUsername("");
       setEmail("");
       setPassword("");
     },
     [],
   );
 
-  // Sesión simulada: solo se guarda el nombre.
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    signIn(user);
-    router.push("/");
+    const result = await (tab === "in" ? signIn({ email, password }) : signUp({ username, email, password }));
+    if (result.status === "ok") router.push("/");
   };
 
   const playAsGuest = () => {
@@ -76,22 +75,27 @@ function AuthFormView({ urlTab }: { urlTab: Tab }) {
         </div>
 
         <form onSubmit={submit}>
-          <div className="field">
-            <label htmlFor="auth-user">Usuario</label>
-            <input id="auth-user" value={user} onChange={(e) => setUser(e.target.value)} placeholder="px_kai" />
-          </div>
           {tab === "up" && (
             <div className="field slide-in">
-              <label htmlFor="auth-email">Correo electrónico</label>
+              <label htmlFor="auth-username">Usuario</label>
               <input
-                id="auth-email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="jugador@vault.gg"
+                id="auth-username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="px_kai"
               />
             </div>
           )}
+          <div className="field">
+            <label htmlFor="auth-email">Correo electrónico</label>
+            <input
+              id="auth-email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="jugador@vault.gg"
+            />
+          </div>
           <div className="field">
             <label htmlFor="auth-password">Contraseña</label>
             <input
