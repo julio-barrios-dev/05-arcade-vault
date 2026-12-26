@@ -1,0 +1,12 @@
+.next
+out
+build
+package-lock.json
+next-env.d.ts
+
+# Prototipo de referencia: no forma parte de la app.
+references
+
+# Skills de terceros.
+.agents
+.claude/skills
