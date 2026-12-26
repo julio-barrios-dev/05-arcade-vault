@@ -25,6 +25,7 @@ function NavView({ pathname }: { pathname: string }) {
   const inHome = pathname === "/";
   const inLibrary = pathname === "/juegos" || pathname.startsWith("/juegos/");
   const inHall = pathname === "/salon";
+  const inAbout = pathname === "/acerca-de";
   const inAuth = pathname === "/acceso";
 
   const linkProps = (href: string, active: boolean) => ({
@@ -47,6 +48,7 @@ function NavView({ pathname }: { pathname: string }) {
           <Link {...linkProps("/", inHome)}>Inicio</Link>
           <Link {...linkProps("/juegos", inLibrary)}>Biblioteca</Link>
           <Link {...linkProps("/salon", inHall)}>Salón de la Fama</Link>
+          <Link {...linkProps("/acerca-de", inAbout)}>Acerca de</Link>
         </div>
         <div className="spacer" />
         <div className="coin-counter">
@@ -92,6 +94,9 @@ function NavView({ pathname }: { pathname: string }) {
         </Link>
         <Link {...linkProps("/salon", inHall)} onClick={close}>
           Salón de la Fama
+        </Link>
+        <Link {...linkProps("/acerca-de", inAbout)} onClick={close}>
+          Acerca de
         </Link>
         {user ? (
           <button
