@@ -114,7 +114,7 @@ function Hero() {
           <Link href="/juegos" className="btn xl pulse">
             ▶ EXPLORAR JUEGOS
           </Link>
-          <Link href="/acceso" className="btn xl magenta">
+          <Link href="/acceso?modo=registro" className="btn xl magenta">
             ✦ CREAR CUENTA
           </Link>
         </div>
@@ -253,7 +253,7 @@ function Pricing() {
               <li key={benefit}>{`✔ ${benefit}`}</li>
             ))}
           </ul>
-          <Link href="/acceso" className="btn xl pulse" style={{ width: "100%" }}>
+          <Link href="/acceso?modo=registro" className="btn xl pulse" style={{ width: "100%" }}>
             EMPEZAR GRATIS →
           </Link>
           <div className="pc-foot">No pedimos tarjeta. Nunca lo haremos.</div>

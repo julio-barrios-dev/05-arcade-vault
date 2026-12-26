@@ -1,12 +1,30 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useLayoutEffect, useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useLayoutEffect, useState, type FormEvent } from "react";
 import { signIn, signOut } from "@/lib/session";
 
+type Tab = "in" | "up";
+
 export function AuthForm() {
+  // `useSearchParams` suspende el prerender: mientras tanto se ve INICIAR SESIÓN.
+  return (
+    <Suspense fallback={<AuthFormView urlTab="in" />}>
+      <CurrentAuthForm />
+    </Suspense>
+  );
+}
+
+function CurrentAuthForm() {
+  const signingUp = useSearchParams().get("modo") === "registro";
+  return <AuthFormView urlTab={signingUp ? "up" : "in"} />;
+}
+
+function AuthFormView({ urlTab }: { urlTab: Tab }) {
   const router = useRouter();
-  const [tab, setTab] = useState<"in" | "up">("in");
+  // La pestaña elegida a mano tiene prioridad sobre la de la URL.
+  const [chosenTab, setChosenTab] = useState<Tab | null>(null);
+  const tab = chosenTab ?? urlTab;
   const [user, setUser] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -14,7 +32,7 @@ export function AuthForm() {
   // Next oculta la pantalla sin desmontarla: al salir se vacía el formulario.
   useLayoutEffect(
     () => () => {
-      setTab("in");
+      setChosenTab(null);
       setUser("");
       setEmail("");
       setPassword("");
@@ -49,10 +67,10 @@ export function AuthForm() {
         </div>
 
         <div className="auth-tabs" role="group" aria-label="Tipo de acceso">
-          <button type="button" className={tab === "in" ? "on" : ""} aria-pressed={tab === "in"} onClick={() => setTab("in")}>
+          <button type="button" className={tab === "in" ? "on" : ""} aria-pressed={tab === "in"} onClick={() => setChosenTab("in")}>
             INICIAR SESIÓN
           </button>
-          <button type="button" className={tab === "up" ? "on" : ""} aria-pressed={tab === "up"} onClick={() => setTab("up")}>
+          <button type="button" className={tab === "up" ? "on" : ""} aria-pressed={tab === "up"} onClick={() => setChosenTab("up")}>
             CREAR CUENTA
           </button>
         </div>
