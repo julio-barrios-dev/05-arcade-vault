@@ -1,51 +1,77 @@
 "use client";
-
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { GameOverModal } from "@/components/game-over-modal";
+import { RocasScreen, RocasTouchControls } from "@/components/rocas-screen";
 import type { Game } from "@/lib/games";
+import type { RocasGame, RocasStats } from "@/lib/rocas";
 import { useSession } from "@/lib/session";
-
-const LIVES = 3; // fijas: todavía no hay un juego que las quite
-
+const LIVES = 3;
+const INITIAL_STATS: RocasStats = { score: 0, lives: LIVES, level: 1 };
+const MODAL_DELAY = 1000; // deja ver la explosión y soltar el espacio antes del modal
+export type PlayerStatus = "ready" | "playing" | "paused" | "over";
 export function GamePlayer({ game }: { game: Game }) {
   const user = useSession();
-  const [score, setScore] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const [over, setOver] = useState(false);
+  const isRocas = game.id === "rocas"; // los demás juegos son simulados
+  const initialStatus = isRocas ? "ready" : "playing";
+  const [stats, setStats] = useState(INITIAL_STATS);
+  const [status, setStatus] = useState<PlayerStatus>(initialStatus);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [round, setRound] = useState(0);
+  const rocasRef = useRef<RocasGame>(null); // la crea RocasScreen y la usan también los botones táctiles
   const [typedName, setTypedName] = useState<string | null>(null);
-
+  const paused = status === "paused";
+  const ending = status === "over" && !modalOpen; // perdió la última vida y falta el modal
   const name = typedName ?? user?.name ?? "INVITADO";
-  const level = 1 + Math.floor(score / 2500);
-
+  const { score, lives, level } = stats;
   useEffect(() => {
-    if (paused || over) return;
-    const timer = setInterval(() => setScore((s) => s + Math.floor(10 + Math.random() * 90)), 220);
+    if (isRocas || status !== "playing") return;
+    const timer = setInterval(() => {
+      setStats((s) => {
+        const score = s.score + Math.floor(10 + Math.random() * 90);
+        return { ...s, score, level: 1 + Math.floor(score / 2500) };
+      });
+    }, 220);
     return () => clearInterval(timer);
-  }, [paused, over]);
-
-  const restart = () => {
-    setScore(0);
-    setPaused(false);
-    setOver(false);
+  }, [isRocas, status]);
+  useEffect(() => {
+    if (!ending) return;
+    const timer = setTimeout(() => setModalOpen(true), MODAL_DELAY);
+    return () => clearTimeout(timer);
+  }, [ending]);
+  const finish = () => {
+    setStatus("over");
+    setModalOpen(true);
   };
-
+  const updateStats = (next: RocasStats) => {
+    setStats(next);
+    if (next.lives === 0) setStatus("over");
+  };
+  const restart = () => {
+    setStats(INITIAL_STATS);
+    setStatus("playing");
+    setModalOpen(false);
+    setRound((r) => r + 1);
+  };
   // Next oculta la pantalla sin desmontarla: al salir se descarta la partida.
   useLayoutEffect(
     () => () => {
-      restart();
+      setStats(INITIAL_STATS);
+      setStatus(initialStatus);
+      setModalOpen(false);
       setTypedName(null);
     },
-    [],
+    [initialStatus],
   );
-
   return (
     <div className="av-player fade-in">
       <div className="player-hud">
         <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
           <div className="hud-stat">
             <div className="l">Jugador</div>
-            <div className="v" style={{ color: "var(--ink)" }}>{name}</div>
+            <div className="v" style={{ color: "var(--ink)" }}>
+              {name}
+            </div>
           </div>
           <div className="hud-stat">
             <div className="l">Puntuación</div>
@@ -54,7 +80,10 @@ export function GamePlayer({ game }: { game: Game }) {
           <div className="hud-stat lives">
             <div className="l">Vidas</div>
             <div className="v">
-              <span role="img" aria-label={`${LIVES} vidas`}>{"♥ ".repeat(LIVES).trim()}</span>
+              <span role="img" aria-label={`${lives} ${lives === 1 ? "vida" : "vidas"}`}>
+                {"♥ ".repeat(lives)}
+                <span className="lost">{"♥ ".repeat(LIVES - lives)}</span>
+              </span>
             </div>
           </div>
           <div className="hud-stat level">
@@ -63,10 +92,20 @@ export function GamePlayer({ game }: { game: Game }) {
           </div>
         </div>
         <div className="hud-actions">
-          <button type="button" className="btn yellow" onClick={() => setPaused((p) => !p)}>
+          <button
+            type="button"
+            className="btn yellow"
+            disabled={status === "ready" || ending}
+            onClick={() => setStatus(paused ? "playing" : "paused")}
+          >
             {paused ? "REANUDAR" : "PAUSA"}
           </button>
-          <button type="button" className="btn magenta" onClick={() => setOver(true)}>
+          <button
+            type="button"
+            className="btn magenta"
+            disabled={status === "ready" || ending}
+            onClick={finish}
+          >
             FIN
           </button>
           <Link href={`/juegos/${game.id}`} className="btn ghost">
@@ -74,23 +113,44 @@ export function GamePlayer({ game }: { game: Game }) {
           </Link>
         </div>
       </div>
-
-      <div className="crt">
+      <div className={isRocas ? "crt rocas-crt" : "crt"}>
         <div className="crt-screen">
-          <div className="game-arena" aria-hidden="true">
-            <div className="grid-floor" />
-            <div className="enemy e1" />
-            <div className="enemy e2" />
-            <div className="enemy e3" />
-            <div className="player-ship" />
-          </div>
+          {isRocas ? (
+            <RocasScreen
+              key={round}
+              gameRef={rocasRef}
+              status={status}
+              running={status === "playing" || ending}
+              onStatusChange={setStatus}
+              onStats={updateStats}
+            />
+          ) : (
+            <div className="game-arena" aria-hidden="true">
+              <div className="grid-floor" />
+              <div className="enemy e1" />
+              <div className="enemy e2" />
+              <div className="enemy e3" />
+              <div className="player-ship" />
+            </div>
+          )}
           {paused && (
-            <div role="status" className="crt-content" style={{ background: "rgba(0,0,0,0.6)", zIndex: 5 }}>
+            <div
+              role="status"
+              className="crt-content"
+              style={{ background: "rgba(0,0,0,0.6)", zIndex: 5 }}
+            >
               <div>
-                <div className="pixel neon-yellow" style={{ fontSize: 22 }}>EN PAUSA</div>
+                <div className="pixel neon-yellow" style={{ fontSize: 22 }}>
+                  EN PAUSA
+                </div>
                 <div
                   className="mono"
-                  style={{ fontSize: 11, color: "var(--ink-dim)", marginTop: 10, letterSpacing: "0.16em" }}
+                  style={{
+                    fontSize: 11,
+                    color: "var(--ink-dim)",
+                    marginTop: 10,
+                    letterSpacing: "0.16em",
+                  }}
                 >
                   PULSA REANUDAR PARA CONTINUAR
                 </div>
@@ -104,8 +164,10 @@ export function GamePlayer({ game }: { game: Game }) {
           <span>CARGA · 1MB</span>
         </div>
       </div>
-
-      {over && <GameOverModal score={score} name={name} onNameChange={setTypedName} onRestart={restart} />}
+      {isRocas && <RocasTouchControls gameRef={rocasRef} status={status} />}
+      {modalOpen && (
+        <GameOverModal score={score} name={name} onNameChange={setTypedName} onRestart={restart} />
+      )}
     </div>
   );
 }
