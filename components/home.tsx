@@ -39,6 +39,32 @@ const STATS = [
   { value: "GLOBAL", unit: "RANKING", note: "COMPITE CON EL MUNDO" },
 ];
 
+const PLAN_BENEFITS = [
+  "Acceso a todos los juegos",
+  "Ranking global y salón de la fama",
+  "Sin anuncios entre partidas",
+  "Guarda tus puntuaciones",
+  "Nuevos juegos cada mes",
+  "Funciona en cualquier navegador",
+];
+
+const FAQ = [
+  {
+    question: "¿REALMENTE ES GRATIS?",
+    answer:
+      'Sí. Arcade Vault es un proyecto sin fines de lucro hecho por amor a los clásicos. No hay versión "premium" escondida.',
+  },
+  {
+    question: "¿NECESITO CREAR CUENTA?",
+    answer:
+      "No. Puedes jugar como invitado. Si quieres guardar tu puntuación y aparecer en el ranking, regístrate en 10 segundos.",
+  },
+  {
+    question: "¿CÓMO SOBREVIVEN SIN COBRAR?",
+    answer: "Es un proyecto comunitario. Si te gusta, compártelo. Esa es toda la moneda que aceptamos.",
+  },
+];
+
 export function Home() {
   return (
     <div className="home fade-in">
@@ -54,6 +80,12 @@ export function Home() {
       </Reveal>
       <Reveal>
         <LiveActivity />
+      </Reveal>
+      <Reveal>
+        <Pricing />
+      </Reveal>
+      <Reveal>
+        <FinalCall />
       </Reveal>
     </div>
   );
@@ -199,6 +231,60 @@ function LiveActivity() {
           </ol>
         </div>
       </div>
+    </section>
+  );
+}
+
+function Pricing() {
+  return (
+    <section className="home-section">
+      <SectionHead number="04" title="PRECIOS" color="green" />
+      <div className="pricing-grid">
+        <div className="price-card">
+          <div className="pc-label pixel">PLAN ÚNICO</div>
+          <h3 className="pc-name pixel">JUGADOR VAULT</h3>
+          <div className="pc-amount">
+            <span className="pc-amount-n">$0</span>
+            <span className="pc-amount-u">/ SIEMPRE</span>
+          </div>
+          <div className="pc-tag">SIN TRUCOS · SIN LETRA PEQUEÑA</div>
+          <ul className="pc-list">
+            {PLAN_BENEFITS.map((benefit) => (
+              <li key={benefit}>{`✔ ${benefit}`}</li>
+            ))}
+          </ul>
+          <Link href="/acceso" className="btn xl pulse" style={{ width: "100%" }}>
+            EMPEZAR GRATIS →
+          </Link>
+          <div className="pc-foot">No pedimos tarjeta. Nunca lo haremos.</div>
+          <div className="pc-stamp pixel">
+            FREE
+            <br />
+            PLAY
+          </div>
+        </div>
+
+        <div className="pricing-faq">
+          {FAQ.map((item) => (
+            <div key={item.question} className="faq-item">
+              <h3 className="faq-q pixel">{item.question}</h3>
+              <div className="faq-a">{item.answer}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function FinalCall() {
+  return (
+    <section className="home-final">
+      <h2 className="final-title pixel">¿LISTO PARA JUGAR?</h2>
+      <Link href="/juegos" className="btn xl pulse final-cta">
+        INSERTAR MONEDA →
+      </Link>
+      <div className="final-tag">Gratis. Sin registro obligatorio. Empieza en segundos.</div>
     </section>
   );
 }

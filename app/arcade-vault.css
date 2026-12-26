@@ -1071,7 +1071,8 @@ dialog.modal-bd::backdrop { background: transparent; }
 .feature-grid, .mini-rail, .stats-inner, .ticker, .top-list { list-style: none; }
 .feature-grid, .mini-rail, .stats-inner { padding: 0; }
 .feature-grid, .mini-rail, .ticker, .top-list { margin: 0; }
-h3.ft-title, h3.mini-title, h3.ac-title { margin: 0; font-weight: 400; }
+h3.ft-title, h3.mini-title, h3.ac-title, h3.pc-name { margin: 0; font-weight: 400; }
+h3.faq-q { margin: 0 0 8px; font-weight: 400; }
 a.mini-card { display: block; height: 100%; }
 
 /* ===== ACTIVITY (leaderboard + ticker) ===== */
