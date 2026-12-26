@@ -7,6 +7,52 @@ export type Database = {
   };
   public: {
     Tables: {
+      games: {
+        Row: {
+          cat: string;
+          color: string;
+          cover: string;
+          created_at: string;
+          id: string;
+          long: string;
+          max_score: number | null;
+          playable: boolean;
+          score_step: number;
+          short: string;
+          sort_order: number;
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cat: string;
+          color: string;
+          cover: string;
+          created_at?: string;
+          id: string;
+          long: string;
+          max_score?: number | null;
+          playable?: boolean;
+          score_step?: number;
+          short: string;
+          sort_order: number;
+          title: string;
+        };
+        Update: {
+          cat?: string;
+          color?: string;
+          cover?: string;
+          created_at?: string;
+          id?: string;
+          long?: string;
+          max_score?: number | null;
+          playable?: boolean;
+          score_step?: number;
+          short?: string;
+          sort_order?: number;
+          title?: string;
+        };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           created_at: string;
