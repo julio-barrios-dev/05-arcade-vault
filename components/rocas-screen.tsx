@@ -19,11 +19,12 @@ const HELD_KEYS: Record<string, keyof RocasInput> = {
 const SCROLL_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"]);
 type Props = {
   status: PlayerStatus;
+  running: boolean; // en juego, o mostrando la última explosión
   onStatusChange: (status: PlayerStatus) => void;
   onStats: (stats: RocasStats) => void; // solo cuando cambia algún valor
 };
 // Cada montaje es una partida: para reiniciar, se cambia la `key`.
-export function RocasScreen({ status, onStatusChange, onStats }: Props) {
+export function RocasScreen({ status, running, onStatusChange, onStats }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const gameRef = useRef<RocasGame>(null);
   const changeStatus = useEffectEvent(onStatusChange);
@@ -52,7 +53,7 @@ export function RocasScreen({ status, onStatusChange, onStats }: Props) {
   useEffect(() => {
     const game = gameRef.current;
     const ctx = canvasRef.current?.getContext("2d");
-    if (status !== "playing" || !game || !ctx) return;
+    if (!running || !game || !ctx) return;
     let reported = game.stats;
     let last: number | null = null; // el primer cuadro no cuenta el tiempo en pausa
     let frame = requestAnimationFrame(function tick(now) {
@@ -66,17 +67,17 @@ export function RocasScreen({ status, onStatusChange, onStats }: Props) {
       frame = requestAnimationFrame(tick);
     });
     return () => cancelAnimationFrame(frame);
-  }, [status]);
+  }, [running]);
   // Si el foco quedara en PAUSA o en REANUDAR, el espacio pulsaría ese botón.
   useEffect(() => {
     if (status === "playing") canvasRef.current?.focus({ preventScroll: true });
   }, [status]);
   useEffect(() => {
     const game = gameRef.current;
-    if (!game || status === "over") return;
+    if (!game || (status === "over" && !running)) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.altKey || e.metaKey) return;
-      if (e.key.toLowerCase() === "p" && status !== "ready") {
+      if (e.key.toLowerCase() === "p" && (status === "playing" || status === "paused")) {
         if (!e.repeat) changeStatus(status === "paused" ? "playing" : "paused");
         return;
       }
@@ -113,7 +114,7 @@ export function RocasScreen({ status, onStatusChange, onStats }: Props) {
       window.removeEventListener("keyup", onKeyUp);
       Object.assign(game.input, { left: false, right: false, thrust: false });
     };
-  }, [status]);
+  }, [status, running]);
   // Al cambiar de ventana o de pestaña se pausa. Al volver, la partida sigue en pausa.
   useEffect(() => {
     if (status !== "playing") return;

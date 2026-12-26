@@ -8,6 +8,7 @@ import type { RocasStats } from "@/lib/rocas";
 import { useSession } from "@/lib/session";
 const LIVES = 3;
 const INITIAL_STATS: RocasStats = { score: 0, lives: LIVES, level: 1 };
+const MODAL_DELAY = 1000; // deja ver la explosión y soltar el espacio antes del modal
 export type PlayerStatus = "ready" | "playing" | "paused" | "over";
 export function GamePlayer({ game }: { game: Game }) {
   const user = useSession();
@@ -15,9 +16,11 @@ export function GamePlayer({ game }: { game: Game }) {
   const initialStatus = isRocas ? "ready" : "playing";
   const [stats, setStats] = useState(INITIAL_STATS);
   const [status, setStatus] = useState<PlayerStatus>(initialStatus);
+  const [modalOpen, setModalOpen] = useState(false);
   const [round, setRound] = useState(0);
   const [typedName, setTypedName] = useState<string | null>(null);
   const paused = status === "paused";
+  const ending = status === "over" && !modalOpen; // perdió la última vida y falta el modal
   const name = typedName ?? user?.name ?? "INVITADO";
   const { score, lives, level } = stats;
   useEffect(() => {
@@ -30,6 +33,15 @@ export function GamePlayer({ game }: { game: Game }) {
     }, 220);
     return () => clearInterval(timer);
   }, [isRocas, status]);
+  useEffect(() => {
+    if (!ending) return;
+    const timer = setTimeout(() => setModalOpen(true), MODAL_DELAY);
+    return () => clearTimeout(timer);
+  }, [ending]);
+  const finish = () => {
+    setStatus("over");
+    setModalOpen(true);
+  };
   const updateStats = (next: RocasStats) => {
     setStats(next);
     if (next.lives === 0) setStatus("over");
@@ -37,6 +49,7 @@ export function GamePlayer({ game }: { game: Game }) {
   const restart = () => {
     setStats(INITIAL_STATS);
     setStatus("playing");
+    setModalOpen(false);
     setRound((r) => r + 1);
   };
   // Next oculta la pantalla sin desmontarla: al salir se descarta la partida.
@@ -44,6 +57,7 @@ export function GamePlayer({ game }: { game: Game }) {
     () => () => {
       setStats(INITIAL_STATS);
       setStatus(initialStatus);
+      setModalOpen(false);
       setTypedName(null);
     },
     [initialStatus],
@@ -80,7 +94,7 @@ export function GamePlayer({ game }: { game: Game }) {
           <button
             type="button"
             className="btn yellow"
-            disabled={status === "ready"}
+            disabled={status === "ready" || ending}
             onClick={() => setStatus(paused ? "playing" : "paused")}
           >
             {paused ? "REANUDAR" : "PAUSA"}
@@ -88,8 +102,8 @@ export function GamePlayer({ game }: { game: Game }) {
           <button
             type="button"
             className="btn magenta"
-            disabled={status === "ready"}
-            onClick={() => setStatus("over")}
+            disabled={status === "ready" || ending}
+            onClick={finish}
           >
             FIN
           </button>
@@ -104,6 +118,7 @@ export function GamePlayer({ game }: { game: Game }) {
             <RocasScreen
               key={round}
               status={status}
+              running={status === "playing" || ending}
               onStatusChange={setStatus}
               onStats={updateStats}
             />
@@ -147,7 +162,7 @@ export function GamePlayer({ game }: { game: Game }) {
           <span>CARGA · 1MB</span>
         </div>
       </div>
-      {status === "over" && (
+      {modalOpen && (
         <GameOverModal score={score} name={name} onNameChange={setTypedName} onRestart={restart} />
       )}
     </div>
