@@ -19,14 +19,14 @@ const HELD_KEYS: Record<string, keyof RocasInput> = {
 const SCROLL_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"]);
 type Props = {
   status: PlayerStatus;
-  onStart: () => void;
+  onStatusChange: (status: PlayerStatus) => void;
   onStats: (stats: RocasStats) => void; // solo cuando cambia algún valor
 };
 // Cada montaje es una partida: para reiniciar, se cambia la `key`.
-export function RocasScreen({ status, onStart, onStats }: Props) {
+export function RocasScreen({ status, onStatusChange, onStats }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const gameRef = useRef<RocasGame>(null);
-  const start = useEffectEvent(onStart);
+  const changeStatus = useEffectEvent(onStatusChange);
   const report = useEffectEvent(onStats);
   // La partida usa el azar: se crea en el navegador, y no al prerenderizar la página.
   useEffect(() => {
@@ -73,9 +73,14 @@ export function RocasScreen({ status, onStart, onStats }: Props) {
   }, [status]);
   useEffect(() => {
     const game = gameRef.current;
-    if (!game || (status !== "ready" && status !== "playing")) return;
+    if (!game || status === "over") return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.altKey || e.metaKey) return;
+      if (e.key.toLowerCase() === "p" && status !== "ready") {
+        if (!e.repeat) changeStatus(status === "paused" ? "playing" : "paused");
+        return;
+      }
+      if (status === "paused") return;
       if (e.code === "Space" && e.target instanceof Element) {
         // El espacio acciona el botón o el enlace con foco. En los enlaces hay que hacerlo a mano.
         const control = e.target.closest<HTMLElement>("a, button");
@@ -88,7 +93,7 @@ export function RocasScreen({ status, onStart, onStats }: Props) {
       if (status === "ready") {
         if (e.code !== "Space") return;
         e.preventDefault();
-        if (!e.repeat) start();
+        if (!e.repeat) changeStatus("playing");
         return;
       }
       if (SCROLL_KEYS.has(e.code)) e.preventDefault();
@@ -109,6 +114,20 @@ export function RocasScreen({ status, onStart, onStats }: Props) {
       Object.assign(game.input, { left: false, right: false, thrust: false });
     };
   }, [status]);
+  // Al cambiar de ventana o de pestaña se pausa. Al volver, la partida sigue en pausa.
+  useEffect(() => {
+    if (status !== "playing") return;
+    const pause = () => changeStatus("paused");
+    const onVisibilityChange = () => {
+      if (document.hidden) pause();
+    };
+    window.addEventListener("blur", pause);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.removeEventListener("blur", pause);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [status]);
   return (
     <>
       <canvas
@@ -119,7 +138,11 @@ export function RocasScreen({ status, onStart, onStats }: Props) {
         aria-label="Partida de ROCAS"
       />
       {status === "ready" && (
-        <button type="button" className="crt-content rocas-start" onClick={onStart}>
+        <button
+          type="button"
+          className="crt-content rocas-start"
+          onClick={() => onStatusChange("playing")}
+        >
           <span className="rocas-start-title neon-yellow">
             <span className="for-keyboard">PULSA ESPACIO PARA EMPEZAR</span>
             <span className="for-touch">TOCA PARA EMPEZAR</span>

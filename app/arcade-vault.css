@@ -592,6 +592,7 @@
 .hud-stat.lives .lost { opacity: 0.25; }
 .hud-stat.level .v { color: var(--yellow); text-shadow: 0 0 6px rgba(245,255,0,0.5); }
 .hud-actions { display: flex; gap: 10px; }
+.hud-actions .btn:disabled { opacity: 0.35; pointer-events: none; }
 
 .crt {
   position: relative;

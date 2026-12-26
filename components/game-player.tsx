@@ -80,11 +80,17 @@ export function GamePlayer({ game }: { game: Game }) {
           <button
             type="button"
             className="btn yellow"
+            disabled={status === "ready"}
             onClick={() => setStatus(paused ? "playing" : "paused")}
           >
             {paused ? "REANUDAR" : "PAUSA"}
           </button>
-          <button type="button" className="btn magenta" onClick={() => setStatus("over")}>
+          <button
+            type="button"
+            className="btn magenta"
+            disabled={status === "ready"}
+            onClick={() => setStatus("over")}
+          >
             FIN
           </button>
           <Link href={`/juegos/${game.id}`} className="btn ghost">
@@ -98,7 +104,7 @@ export function GamePlayer({ game }: { game: Game }) {
             <RocasScreen
               key={round}
               status={status}
-              onStart={() => setStatus("playing")}
+              onStatusChange={setStatus}
               onStats={updateStats}
             />
           ) : (
