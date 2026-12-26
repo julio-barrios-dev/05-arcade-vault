@@ -1,12 +1,22 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useLayoutEffect, useState, type FormEvent } from "react";
 import { sendContactMessage } from "@/app/acerca-de/actions";
 import { CONTACT_SEND_ERROR, validateContact, type ContactField } from "@/lib/contact";
 
 type FormError = { message: string; field?: ContactField };
 
 export function ContactForm() {
+  const [visit, setVisit] = useState(0);
+
+  // Next oculta la pantalla sin desmontarla: al salir se cambia la clave, y React
+  // crea un formulario nuevo. Una respuesta pendiente queda en el anterior y se descarta.
+  useLayoutEffect(() => () => setVisit((v) => v + 1), []);
+
+  return <ContactFormView key={visit} />;
+}
+
+function ContactFormView() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<FormError | null>(null);
   const [shaking, setShaking] = useState(false);
