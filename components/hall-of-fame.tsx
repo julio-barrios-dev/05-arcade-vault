@@ -2,15 +2,15 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { GAMES } from "@/lib/games";
+import type { Game } from "@/lib/games";
 import { seededScores, type ScoreRow } from "@/lib/scores";
 import { useSession } from "@/lib/session";
 
 const youColor = { color: "var(--yellow)" };
 
-export function HallOfFame() {
+export function HallOfFame({ games }: { games: Game[] }) {
   const user = useSession();
-  const [game, setGame] = useState(GAMES[0]);
+  const [game, setGame] = useState(games[0]);
   const rows = seededScores(game.id.length * 23 + 7, 12);
 
   // Marca propia inventada, como en la plantilla: todavía no hay puntajes reales.
@@ -27,7 +27,7 @@ export function HallOfFame() {
       </div>
 
       <div className="hall-tabs" role="group" aria-label="Juego">
-        {GAMES.map((g) => (
+        {games.map((g) => (
           <button
             type="button"
             key={g.id}

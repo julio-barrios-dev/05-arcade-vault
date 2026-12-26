@@ -3,10 +3,8 @@ import { createClient } from "@supabase/supabase-js";
 import { cacheLife } from "next/cache";
 import type { Category, Game, GameColor } from "@/lib/games";
 import type { Database } from "@/lib/supabase/database.types";
-// `best` y `plays` no están en la tabla: salen de `Game` cuando las páginas usen este catálogo.
-type CatalogGame = Omit<Game, "best" | "plays"> & { playable: boolean };
 /** Catálogo completo, ordenado por `sort_order`. Si no se puede leer, lanza un error. */
-export async function getGames(): Promise<CatalogGame[]> {
+export async function getGames(): Promise<Game[]> {
   "use cache";
   cacheLife("hours");
   // Next reemplaza estas expresiones al compilar: hay que escribirlas completas.
@@ -37,7 +35,7 @@ export async function getGames(): Promise<CatalogGame[]> {
     color: game.color as GameColor,
   }));
 }
-export async function getGame(id: string): Promise<CatalogGame | undefined> {
+export async function getGame(id: string): Promise<Game | undefined> {
   const games = await getGames();
   return games.find((game) => game.id === id);
 }

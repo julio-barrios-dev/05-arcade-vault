@@ -1,10 +1,11 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { GameDetail } from "@/components/game-detail";
-import { GAMES, getGame } from "@/lib/games";
+import { getGame, getGames } from "@/lib/catalog";
 
-export function generateStaticParams() {
-  return GAMES.map(({ id }) => ({ id }));
+export async function generateStaticParams() {
+  const games = await getGames();
+  return games.map(({ id }) => ({ id }));
 }
 
 export default function GamePage({ params }: PageProps<"/juegos/[id]">) {
@@ -19,7 +20,7 @@ export default function GamePage({ params }: PageProps<"/juegos/[id]">) {
 
 async function Detail({ params }: Pick<PageProps<"/juegos/[id]">, "params">) {
   const { id } = await params;
-  const game = getGame(id);
+  const game = await getGame(id);
   if (!game) notFound();
 
   return <GameDetail game={game} />;
