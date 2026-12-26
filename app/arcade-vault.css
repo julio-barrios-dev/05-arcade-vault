@@ -345,6 +345,8 @@
   letter-spacing: 0.06em;
   color: var(--ink);
 }
+/* El título es un <h2>: conserva el aspecto del <div> de la plantilla. */
+.card h2.title { margin: 0; font-weight: 400; }
 .card .desc { font-size: 12px; color: var(--ink-dim); min-height: 36px; }
 
 .card .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; }
