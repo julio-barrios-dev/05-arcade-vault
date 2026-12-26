@@ -1,6 +1,6 @@
 # SPEC 02 — Página de inicio
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 01
 > **Fecha:** 2026-12-25
 > **Objetivo:** Implementar en `/` la página de inicio de `home.jsx` y mudar la Biblioteca a `/juegos`.
