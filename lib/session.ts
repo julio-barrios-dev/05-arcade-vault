@@ -1,84 +1,115 @@
 "use client";
-
+import type { Session } from "@supabase/supabase-js";
 import { useSyncExternalStore } from "react";
-
+import {
+  AUTH_CONNECTION_ERROR,
+  authFailure,
+  USERNAME_TAKEN,
+  validateSignIn,
+  validateSignUp,
+  type AuthResult,
+  type SignInInput,
+  type SignUpInput,
+} from "@/lib/auth";
+import { getSupabase } from "@/lib/supabase/client";
 export type SessionUser = { name: string };
-
-const KEY = "av_user";
+const CONNECTION_FAILURE: AuthResult = { status: "error", message: AUTH_CONNECTION_ERROR };
 const listeners = new Set<() => void>();
-
-// Respaldo en memoria para cuando `localStorage` falla (bloqueado o sin cuota).
-let memory: string | null = null;
-let useMemory = false;
-
-// `getSnapshot` debe devolver la misma referencia mientras el valor no cambie.
-let cachedRaw: string | null = null;
-let cachedUser: SessionUser | null = null;
-
-function read(): string | null {
-  if (useMemory) return memory;
+let started = false;
+// `getSnapshot` debe devolver la misma referencia mientras el nombre no cambie.
+let currentUser: SessionUser | null = null;
+// Se ejecuta una sola vez, con el primer componente que usa la sesión.
+function start() {
+  if (started) return;
+  started = true;
   try {
-    return localStorage.getItem(KEY);
+    // Clave de la sesión simulada, que ya no se usa.
+    localStorage.removeItem("av_user");
   } catch {
-    return memory;
+    // Con el almacenamiento bloqueado no hay nada que borrar.
   }
+  getSupabase()?.auth.onAuthStateChange((_event, session) => update(session));
 }
-
-function write(raw: string | null) {
-  memory = raw;
-  try {
-    if (raw === null) localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, raw);
-    useMemory = false;
-  } catch {
-    useMemory = true;
-  }
+function update(session: Session | null) {
+  // Su dueño puede editar este dato: solo sirve para mostrarlo.
+  const username: unknown = session?.user.user_metadata.username;
+  const name = typeof username === "string" && username !== "" ? username : null;
+  if (name === (currentUser?.name ?? null)) return;
+  currentUser = name === null ? null : { name };
   listeners.forEach((listener) => listener());
 }
-
-function parse(raw: string | null): SessionUser | null {
-  if (raw === null) return null;
-  try {
-    const data: unknown = JSON.parse(raw);
-    if (typeof data === "object" && data !== null && "name" in data) {
-      const { name } = data;
-      if (typeof name === "string" && name !== "") return { name };
-    }
-  } catch {
-    // Un valor corrupto equivale a no tener sesión.
-  }
-  return null;
-}
-
 function getSnapshot(): SessionUser | null {
-  const raw = read();
-  if (raw !== cachedRaw) {
-    cachedRaw = raw;
-    cachedUser = parse(raw);
-  }
-  return cachedUser;
+  return currentUser;
 }
-
 function getServerSnapshot(): SessionUser | null {
   return null;
 }
-
 function subscribe(listener: () => void) {
   listeners.add(listener);
+  start();
   return () => {
     listeners.delete(listener);
   };
 }
-
 export function useSession(): SessionUser | null {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
-
-export function signIn(name: string) {
-  const clean = name.trim().toUpperCase().slice(0, 10) || "PLAYER1";
-  write(JSON.stringify({ name: clean }));
+export async function signUp(input: SignUpInput): Promise<AuthResult> {
+  const valid = validateSignUp(input);
+  if (valid.status !== "ok") return valid;
+  const { username, email, password } = valid.data;
+  try {
+    const supabase = getSupabase();
+    if (!supabase) return CONNECTION_FAILURE;
+    const isTaken = async () => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("username", username)
+        .maybeSingle();
+      if (error) throw error;
+      return data !== null;
+    };
+    if (await isTaken()) return USERNAME_TAKEN;
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { data: { username } },
+    });
+    if (error) {
+      const failure = authFailure(error.code);
+      // Causa desconocida: quizás otra persona tomó el nombre en ese instante.
+      if (
+        failure.status === "error" &&
+        failure.message === AUTH_CONNECTION_ERROR &&
+        (await isTaken())
+      ) {
+        return USERNAME_TAKEN;
+      }
+      return failure;
+    }
+    // Sin sesión, la cuenta quedó pendiente de confirmar el correo: el panel está mal configurado.
+    return data.session ? { status: "ok" } : CONNECTION_FAILURE;
+  } catch {
+    return CONNECTION_FAILURE;
+  }
 }
-
+export async function signIn(input: SignInInput): Promise<AuthResult> {
+  const valid = validateSignIn(input);
+  if (valid.status !== "ok") return valid;
+  try {
+    const supabase = getSupabase();
+    if (!supabase) return CONNECTION_FAILURE;
+    const { error } = await supabase.auth.signInWithPassword(valid.data);
+    return error ? authFailure(error.code) : { status: "ok" };
+  } catch {
+    return CONNECTION_FAILURE;
+  }
+}
+/** Cierra solo la sesión de este navegador. */
 export function signOut() {
-  write(null);
+  // La sesión local se borra antes de avisar al servidor: funciona también sin conexión.
+  getSupabase()
+    ?.auth.signOut({ scope: "local" })
+    .catch(() => {});
 }
