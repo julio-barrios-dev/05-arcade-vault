@@ -1,35 +1,28 @@
 "use client";
-
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { GameOverModal } from "@/components/game-over-modal";
 import type { Game } from "@/lib/games";
 import { useSession } from "@/lib/session";
-
 const LIVES = 3; // fijas: todavía no hay un juego que las quite
-
+type PlayerStatus = "ready" | "playing" | "paused" | "over";
 export function GamePlayer({ game }: { game: Game }) {
   const user = useSession();
   const [score, setScore] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const [over, setOver] = useState(false);
+  const [status, setStatus] = useState<PlayerStatus>("playing");
   const [typedName, setTypedName] = useState<string | null>(null);
-
+  const paused = status === "paused";
   const name = typedName ?? user?.name ?? "INVITADO";
   const level = 1 + Math.floor(score / 2500);
-
   useEffect(() => {
-    if (paused || over) return;
+    if (status !== "playing") return;
     const timer = setInterval(() => setScore((s) => s + Math.floor(10 + Math.random() * 90)), 220);
     return () => clearInterval(timer);
-  }, [paused, over]);
-
+  }, [status]);
   const restart = () => {
     setScore(0);
-    setPaused(false);
-    setOver(false);
+    setStatus("playing");
   };
-
   // Next oculta la pantalla sin desmontarla: al salir se descarta la partida.
   useLayoutEffect(
     () => () => {
@@ -38,14 +31,15 @@ export function GamePlayer({ game }: { game: Game }) {
     },
     [],
   );
-
   return (
     <div className="av-player fade-in">
       <div className="player-hud">
         <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
           <div className="hud-stat">
             <div className="l">Jugador</div>
-            <div className="v" style={{ color: "var(--ink)" }}>{name}</div>
+            <div className="v" style={{ color: "var(--ink)" }}>
+              {name}
+            </div>
           </div>
           <div className="hud-stat">
             <div className="l">Puntuación</div>
@@ -54,7 +48,9 @@ export function GamePlayer({ game }: { game: Game }) {
           <div className="hud-stat lives">
             <div className="l">Vidas</div>
             <div className="v">
-              <span role="img" aria-label={`${LIVES} vidas`}>{"♥ ".repeat(LIVES).trim()}</span>
+              <span role="img" aria-label={`${LIVES} vidas`}>
+                {"♥ ".repeat(LIVES).trim()}
+              </span>
             </div>
           </div>
           <div className="hud-stat level">
@@ -63,10 +59,14 @@ export function GamePlayer({ game }: { game: Game }) {
           </div>
         </div>
         <div className="hud-actions">
-          <button type="button" className="btn yellow" onClick={() => setPaused((p) => !p)}>
+          <button
+            type="button"
+            className="btn yellow"
+            onClick={() => setStatus(paused ? "playing" : "paused")}
+          >
             {paused ? "REANUDAR" : "PAUSA"}
           </button>
-          <button type="button" className="btn magenta" onClick={() => setOver(true)}>
+          <button type="button" className="btn magenta" onClick={() => setStatus("over")}>
             FIN
           </button>
           <Link href={`/juegos/${game.id}`} className="btn ghost">
@@ -74,7 +74,6 @@ export function GamePlayer({ game }: { game: Game }) {
           </Link>
         </div>
       </div>
-
       <div className="crt">
         <div className="crt-screen">
           <div className="game-arena" aria-hidden="true">
@@ -85,12 +84,23 @@ export function GamePlayer({ game }: { game: Game }) {
             <div className="player-ship" />
           </div>
           {paused && (
-            <div role="status" className="crt-content" style={{ background: "rgba(0,0,0,0.6)", zIndex: 5 }}>
+            <div
+              role="status"
+              className="crt-content"
+              style={{ background: "rgba(0,0,0,0.6)", zIndex: 5 }}
+            >
               <div>
-                <div className="pixel neon-yellow" style={{ fontSize: 22 }}>EN PAUSA</div>
+                <div className="pixel neon-yellow" style={{ fontSize: 22 }}>
+                  EN PAUSA
+                </div>
                 <div
                   className="mono"
-                  style={{ fontSize: 11, color: "var(--ink-dim)", marginTop: 10, letterSpacing: "0.16em" }}
+                  style={{
+                    fontSize: 11,
+                    color: "var(--ink-dim)",
+                    marginTop: 10,
+                    letterSpacing: "0.16em",
+                  }}
                 >
                   PULSA REANUDAR PARA CONTINUAR
                 </div>
@@ -104,8 +114,9 @@ export function GamePlayer({ game }: { game: Game }) {
           <span>CARGA · 1MB</span>
         </div>
       </div>
-
-      {over && <GameOverModal score={score} name={name} onNameChange={setTypedName} onRestart={restart} />}
+      {status === "over" && (
+        <GameOverModal score={score} name={name} onNameChange={setTypedName} onRestart={restart} />
+      )}
     </div>
   );
 }
