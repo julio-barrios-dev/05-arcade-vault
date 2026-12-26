@@ -181,7 +181,7 @@ Los íconos y el separador llevan `aria-hidden="true"`.
 
 - [ ] «Acerca de» es el cuarto enlace de la barra y del menú móvil, y lleva a `/acerca-de`.
 - [ ] «Acerca de» aparece activo en `/acerca-de` y en ninguna otra ruta.
-- [ ] A 841 px, los cuatro enlaces y los botones de la barra entran sin cortarse.
+- [ ] Hasta 1000 px se ve el botón ≡; desde 1001 px, los cuatro enlaces y los botones de la barra entran sin cortarse.
 
 **Validación**
 
@@ -239,6 +239,7 @@ Los íconos y el separador llevan `aria-hidden="true"`.
 - **Sí:** sacudida y mensaje ante un dato inválido. La plantilla solo sacude y no dice qué corregir.
 - **Sí:** botón `ENVIANDO…`. Evita los envíos dobles y la terminal solo confirma envíos aceptados.
 - **Sí:** campo trampa y largo máximo.
+- **Sí:** menú ≡ hasta 1000 px, en lugar de 840 px. Con el cuarto enlace, la barra se corta por debajo de ese ancho.
 - **No:** límite por IP en memoria. Se pierde con cada despliegue y no se comparte entre instancias.
 
 **Tomadas al redactar (revisar antes de aprobar)**
