@@ -702,6 +702,18 @@
 }
 
 /* ROCAS */
+/* La pantalla se achica para entrar con la barra en el alto de la ventana, sin bajar de 320 px de ancho. */
+.rocas-crt {
+  --frame: 24px;
+  --around: 296px; /* alto que ocupa todo lo demás: menú, márgenes, barra y marco */
+  --touch: 0px; /* alto de los botones táctiles */
+  max-width: calc(max(320px, (100dvh - var(--around) - var(--touch)) * 4 / 3) + 2 * var(--frame));
+  margin-inline: auto;
+  padding: var(--frame);
+}
+@media (max-width: 860px) { .rocas-crt { --around: 344px; } } /* la barra pasa a dos filas */
+@media (pointer: coarse) { .rocas-crt { --touch: 86px; } }
+@media (max-width: 480px) { .rocas-crt { --frame: 10px; border-radius: 20px; } }
 /* Recibe el foco desde el código, no con Tab: no necesita contorno. */
 .rocas-canvas { display: block; width: 100%; height: 100%; outline: 0; }
 .rocas-start {

@@ -113,7 +113,7 @@ export function GamePlayer({ game }: { game: Game }) {
           </Link>
         </div>
       </div>
-      <div className="crt">
+      <div className={isRocas ? "crt rocas-crt" : "crt"}>
         <div className="crt-screen">
           {isRocas ? (
             <RocasScreen
