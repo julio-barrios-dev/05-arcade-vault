@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { GameOverModal, type SaveState } from "@/components/game-over-modal";
 import { GameScreen, GameTouchControls } from "@/components/game-screen";
 import type { GameEngine, RoundStats } from "@/lib/game-engine";
@@ -16,6 +16,8 @@ export function GamePlayer({ game }: { game: Game }) {
   const definition = PLAYABLE_GAMES[game.id]; // sin definición, el juego es simulado
   const initialStats = definition?.initialStats ?? SIMULATED_STATS;
   const initialStatus = definition ? "ready" : "playing";
+  const ratio = definition && definition.width / definition.height;
+  const portrait = ratio !== undefined && ratio < 1;
   const [stats, setStats] = useState(initialStats);
   const [status, setStatus] = useState<PlayerStatus>(initialStatus);
   const [modalOpen, setModalOpen] = useState(false);
@@ -144,7 +146,10 @@ export function GamePlayer({ game }: { game: Game }) {
           </Link>
         </div>
       </div>
-      <div className={definition ? "crt game-crt" : "crt"}>
+      <div
+        className={`crt ${definition ? "game-crt" : ""} ${portrait ? "portrait" : ""}`}
+        style={{ "--ratio": ratio } as CSSProperties}
+      >
         <div className="crt-screen">
           {definition ? (
             <GameScreen
@@ -193,9 +198,9 @@ export function GamePlayer({ game }: { game: Game }) {
           )}
         </div>
         <div className="crt-bottom">
-          <span className="led">SEÑAL OK</span>
+          {!portrait && <span className="led">SEÑAL OK</span>}
           <span>{game.title} · CRT-83 · 60 HZ</span>
-          <span>CARGA · 1MB</span>
+          {!portrait && <span>CARGA · 1MB</span>}
         </div>
       </div>
       {definition && (
