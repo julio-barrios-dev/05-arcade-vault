@@ -1,25 +1,18 @@
-// Motor de ROCAS, adaptado de references/started-games/02-asteroids/game.js.
-// No conoce React ni el DOM: quien lo usa llama a `update` y `draw`, y escala el contexto.
-export const ROCAS_WIDTH = 800;
-export const ROCAS_HEIGHT = 600;
-export type RocasStats = { score: number; lives: number; level: number };
+// Motor y definición de ROCAS, adaptados de references/started-games/02-asteroids/game.js.
+import { setGlow, type GameDefinition, type GameEngine } from "@/lib/game-engine";
+const ROCAS_WIDTH = 800;
+const ROCAS_HEIGHT = 600;
+const INITIAL_STATS = { score: 0, lives: 3, level: 1 };
 // Controles que se mantienen apretados.
-export type RocasInput = { left: boolean; right: boolean; thrust: boolean };
-export type RocasGame = {
-  readonly input: RocasInput;
-  readonly stats: RocasStats; // es otro objeto cada vez que cambia algún valor
-  readonly over: boolean;
-  fire(): void; // un disparo por llamada
-  update(dt: number): void; // dt en segundos
-  draw(ctx: CanvasRenderingContext2D): void;
-};
+type RocasInput = { left: boolean; right: boolean; thrust: boolean };
+const isHeld = (control: string): control is keyof RocasInput =>
+  control === "left" || control === "right" || control === "thrust";
 // Mismos valores que los tokens de app/globals.css: el canvas no lee variables CSS.
 const CYAN = "#00f5ff";
 const YELLOW = "#f5ff00";
 const MAGENTA = "#ff006e";
 const INK = "#e6e9ff";
 const FLAME = "rgba(255, 130, 0, 0.85)";
-const GLOW = 8;
 const MAX_STEP = 0.05;
 const RESPAWN_DELAY = 2;
 const SAFE_DISTANCE = 130;
@@ -44,11 +37,6 @@ const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
 const randInt = (min: number, max: number) => Math.floor(rand(min, max + 1));
 const isAlive = (entity: { dead: boolean }) => !entity.dead;
-// `shadowBlur` ignora la escala del contexto: se ajusta para que el brillo sea proporcional.
-function setGlow(ctx: CanvasRenderingContext2D, color: string) {
-  ctx.shadowColor = color;
-  ctx.shadowBlur = GLOW * ctx.getTransform().a;
-}
 // Avanza en línea recta y reaparece por el lado opuesto.
 function drift(entity: Point & { vx: number; vy: number }, dt: number) {
   entity.x = wrap(entity.x + entity.vx * dt, ROCAS_WIDTH);
@@ -310,10 +298,10 @@ function drawTripleShot(ctx: CanvasRenderingContext2D, seconds: number) {
   ctx.fillText(`3x ${seconds.toFixed(1)}s`, size, size);
   ctx.restore();
 }
-export function createRocas(): RocasGame {
+function createRocas(): GameEngine {
   const input: RocasInput = { left: false, right: false, thrust: false };
   const ship = new Ship();
-  let stats: RocasStats = { score: 0, lives: 3, level: 1 };
+  let stats = INITIAL_STATS;
   let bullets: Bullet[] = [];
   let rocks: Rock[] = [];
   let particles: Particle[] = [];
@@ -389,15 +377,18 @@ export function createRocas(): RocasGame {
   };
   spawnRocks();
   return {
-    input,
     get stats() {
       return stats;
     },
     get over() {
       return stats.lives <= 0;
     },
-    fire() {
-      bullets.push(...ship.shoot());
+    press(control) {
+      if (control === "fire") bullets.push(...ship.shoot());
+      else if (isHeld(control)) input[control] = true;
+    },
+    release(control) {
+      if (isHeld(control)) input[control] = false;
     },
     update(elapsed) {
       const dt = Math.min(elapsed, MAX_STEP);
@@ -428,3 +419,18 @@ export function createRocas(): RocasGame {
     },
   };
 }
+export const ROCAS: GameDefinition = {
+  width: ROCAS_WIDTH,
+  height: ROCAS_HEIGHT,
+  initialStats: INITIAL_STATS,
+  help: "← → GIRAR · ↑ PROPULSAR · ESPACIO DISPARAR · P PAUSA",
+  keys: { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "thrust", Space: "fire" },
+  touch: [
+    // \uFE0E pide el símbolo como texto: sin eso, algunos teléfonos muestran un emoji.
+    { control: "left", symbol: "◀\uFE0E", label: "Girar a la izquierda" },
+    { control: "right", symbol: "▶\uFE0E", label: "Girar a la derecha" },
+    { control: "thrust", symbol: "▲\uFE0E", label: "Propulsar", split: true },
+    { control: "fire", symbol: "FUEGO", label: "Disparar", wide: true },
+  ],
+  create: createRocas,
+};

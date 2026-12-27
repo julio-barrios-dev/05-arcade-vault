@@ -1,33 +1,36 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { GameOverModal, type SaveState } from "@/components/game-over-modal";
-import { RocasScreen, RocasTouchControls } from "@/components/rocas-screen";
+import { GameScreen, GameTouchControls } from "@/components/game-screen";
+import type { GameEngine, RoundStats } from "@/lib/game-engine";
 import type { Game } from "@/lib/games";
-import type { RocasGame, RocasStats } from "@/lib/rocas";
+import { PLAYABLE_GAMES } from "@/lib/playable-games";
 import { newScoreId, saveScore } from "@/lib/scores";
 import { useSession } from "@/lib/session";
-const LIVES = 3;
-const INITIAL_STATS: RocasStats = { score: 0, lives: LIVES, level: 1 };
-const MODAL_DELAY = 1000; // deja ver la explosión y soltar el espacio antes del modal
+const SIMULATED_STATS: RoundStats = { score: 0, lives: 3, level: 1 };
+const MODAL_DELAY = 1000; // deja ver el final y soltar el espacio antes del modal
 export type PlayerStatus = "ready" | "playing" | "paused" | "over";
 export function GamePlayer({ game }: { game: Game }) {
   const user = useSession();
-  const isRocas = game.id === "rocas"; // los demás juegos son simulados
-  const initialStatus = isRocas ? "ready" : "playing";
-  const [stats, setStats] = useState(INITIAL_STATS);
+  const definition = PLAYABLE_GAMES[game.id]; // sin definición, el juego es simulado
+  const initialStats = definition?.initialStats ?? SIMULATED_STATS;
+  const initialStatus = definition ? "ready" : "playing";
+  const ratio = definition && definition.width / definition.height;
+  const portrait = ratio !== undefined && ratio < 1;
+  const [stats, setStats] = useState(initialStats);
   const [status, setStatus] = useState<PlayerStatus>(initialStatus);
   const [modalOpen, setModalOpen] = useState(false);
   const [round, setRound] = useState(0);
-  const rocasRef = useRef<RocasGame>(null); // la crea RocasScreen y la usan también los botones táctiles
+  const gameRef = useRef<GameEngine>(null); // la crea GameScreen y la usan también los botones táctiles
   const [saveState, setSaveState] = useState<SaveState>("saving");
   const scoreIdRef = useRef<string>(null); // la partida terminada que muestra el modal
   const paused = status === "paused";
-  const ending = status === "over" && !modalOpen; // perdió la última vida y falta el modal
+  const ending = status === "over" && !modalOpen; // terminó la partida y falta el modal
   const name = user?.name ?? "INVITADO";
-  const { score, lives, level } = stats;
+  const { score, lives, lines, level } = stats;
   useEffect(() => {
-    if (isRocas || status !== "playing") return;
+    if (definition || status !== "playing") return;
     const timer = setInterval(() => {
       setStats((s) => {
         const score = s.score + Math.floor(10 + Math.random() * 90);
@@ -35,7 +38,7 @@ export function GamePlayer({ game }: { game: Game }) {
       });
     }, 220);
     return () => clearInterval(timer);
-  }, [isRocas, status]);
+  }, [definition, status]);
   useEffect(() => {
     if (!ending) return;
     const timer = setTimeout(() => setModalOpen(true), MODAL_DELAY);
@@ -51,7 +54,7 @@ export function GamePlayer({ game }: { game: Game }) {
   const endGame = (finalScore: number) => {
     if (scoreIdRef.current) return;
     setStatus("over");
-    if (!game.playable) return setSaveState("simulated");
+    if (!definition || !game.playable) return setSaveState("simulated");
     if (!user) return setSaveState("guest");
     if (finalScore === 0) return setSaveState("no-points");
     const id = newScoreId();
@@ -63,18 +66,14 @@ export function GamePlayer({ game }: { game: Game }) {
   };
   const finish = () => {
     // El motor puede tener puntos que React todavía no mostró.
-    const final = rocasRef.current?.stats ?? stats;
+    const final = gameRef.current?.stats ?? stats;
     setStats(final);
     endGame(final.score);
     setModalOpen(true);
   };
-  const updateStats = (next: RocasStats) => {
-    setStats(next);
-    if (next.lives === 0) endGame(next.score);
-  };
   const restart = () => {
     scoreIdRef.current = null;
-    setStats(INITIAL_STATS);
+    setStats(initialStats);
     setStatus("playing");
     setModalOpen(false);
     setRound((r) => r + 1);
@@ -82,12 +81,12 @@ export function GamePlayer({ game }: { game: Game }) {
   // Next oculta la pantalla sin desmontarla: al salir se descarta la partida.
   useLayoutEffect(
     () => () => {
-      setStats(INITIAL_STATS);
+      setStats(initialStats);
       setStatus(initialStatus);
       setModalOpen(false);
       scoreIdRef.current = null;
     },
-    [initialStatus],
+    [initialStats, initialStatus],
   );
   return (
     <div className="av-player fade-in">
@@ -103,15 +102,23 @@ export function GamePlayer({ game }: { game: Game }) {
             <div className="l">Puntuación</div>
             <div className="v">{score.toLocaleString("es-ES")}</div>
           </div>
-          <div className="hud-stat lives">
-            <div className="l">Vidas</div>
-            <div className="v">
-              <span role="img" aria-label={`${lives} ${lives === 1 ? "vida" : "vidas"}`}>
-                {"♥ ".repeat(lives)}
-                <span className="lost">{"♥ ".repeat(LIVES - lives)}</span>
-              </span>
+          {lives !== undefined && (
+            <div className="hud-stat lives">
+              <div className="l">Vidas</div>
+              <div className="v">
+                <span role="img" aria-label={`${lives} ${lives === 1 ? "vida" : "vidas"}`}>
+                  {"♥ ".repeat(lives)}
+                  <span className="lost">{"♥ ".repeat((initialStats.lives ?? lives) - lives)}</span>
+                </span>
+              </div>
             </div>
-          </div>
+          )}
+          {lines !== undefined && (
+            <div className="hud-stat">
+              <div className="l">Líneas</div>
+              <div className="v">{lines}</div>
+            </div>
+          )}
           <div className="hud-stat level">
             <div className="l">Nivel</div>
             <div className="v">{String(level).padStart(2, "0")}</div>
@@ -139,16 +146,22 @@ export function GamePlayer({ game }: { game: Game }) {
           </Link>
         </div>
       </div>
-      <div className={isRocas ? "crt rocas-crt" : "crt"}>
+      <div
+        className={`crt ${definition ? "game-crt" : ""} ${portrait ? "portrait" : ""}`}
+        style={{ "--ratio": ratio } as CSSProperties}
+      >
         <div className="crt-screen">
-          {isRocas ? (
-            <RocasScreen
+          {definition ? (
+            <GameScreen
               key={round}
-              gameRef={rocasRef}
+              definition={definition}
+              title={game.title}
+              gameRef={gameRef}
               status={status}
               running={status === "playing" || ending}
               onStatusChange={setStatus}
-              onStats={updateStats}
+              onStats={setStats}
+              onEnd={(final) => endGame(final.score)}
             />
           ) : (
             <div className="game-arena" aria-hidden="true">
@@ -185,12 +198,14 @@ export function GamePlayer({ game }: { game: Game }) {
           )}
         </div>
         <div className="crt-bottom">
-          <span className="led">SEÑAL OK</span>
+          {!portrait && <span className="led">SEÑAL OK</span>}
           <span>{game.title} · CRT-83 · 60 HZ</span>
-          <span>CARGA · 1MB</span>
+          {!portrait && <span>CARGA · 1MB</span>}
         </div>
       </div>
-      {isRocas && <RocasTouchControls gameRef={rocasRef} status={status} />}
+      {definition && (
+        <GameTouchControls definition={definition} gameRef={gameRef} status={status} />
+      )}
       {modalOpen && (
         <GameOverModal
           score={score}

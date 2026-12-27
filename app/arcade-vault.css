@@ -613,7 +613,7 @@
 }
 .crt-screen {
   position: relative;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: var(--ratio, 4 / 3);
   background: #000;
   border-radius: 12px / 28px;
   overflow: hidden;
@@ -701,22 +701,25 @@
   50% { transform: translate(20px, 10px); }
 }
 
-/* ROCAS */
-/* La pantalla se achica para entrar con la barra en el alto de la ventana, sin bajar de 320 px de ancho. */
-.rocas-crt {
+/* juegos jugables */
+/* La pantalla se achica para entrar con la barra en el alto de la ventana, sin bajar de 240 px en su lado menor.
+   `--ratio` es el ancho dividido por el alto, y lo pone components/game-player.tsx. */
+.game-crt {
   --frame: 24px;
   --around: 296px; /* alto que ocupa todo lo demás: menú, márgenes, barra y marco */
   --touch: 0px; /* alto de los botones táctiles */
-  max-width: calc(max(320px, (100dvh - var(--around) - var(--touch)) * 4 / 3) + 2 * var(--frame));
+  max-width: calc(max(240px, 240px * var(--ratio), (100dvh - var(--around) - var(--touch)) * var(--ratio)) + 2 * var(--frame));
   margin-inline: auto;
   padding: var(--frame);
 }
-@media (max-width: 860px) { .rocas-crt { --around: 344px; } } /* la barra pasa a dos filas */
-@media (pointer: coarse) { .rocas-crt { --touch: 86px; } }
-@media (max-width: 480px) { .rocas-crt { --frame: 10px; border-radius: 20px; } }
+@media (max-width: 860px) { .game-crt { --around: 344px; } } /* la barra pasa a dos filas */
+@media (pointer: coarse) { .game-crt { --touch: 86px; } }
+@media (max-width: 480px) { .game-crt { --frame: 10px; border-radius: 20px; } }
+/* En un juego vertical, el pie lleva solo el texto central: los tres no entran en una línea. */
+.game-crt.portrait .crt-bottom { justify-content: center; }
 /* Recibe el foco desde el código, no con Tab: no necesita contorno. */
-.rocas-canvas { display: block; width: 100%; height: 100%; outline: 0; }
-.rocas-start {
+.game-canvas { display: block; width: 100%; height: 100%; outline: 0; }
+.game-start {
   z-index: 5;
   width: 100%;
   flex-direction: column; gap: 18px;
@@ -725,13 +728,13 @@
   background: rgba(0,0,0,0.6);
   cursor: pointer;
 }
-.rocas-start:focus-visible { outline-offset: -8px; }
-.rocas-start-title { font-size: 16px; line-height: 1.6; }
-.rocas-controls { font-family: var(--mono); font-size: 12px; line-height: 1.8; color: var(--ink-dim); letter-spacing: 0.1em; }
-.rocas-touch { display: none; }
+.game-start:focus-visible { outline-offset: -8px; }
+.game-start-title { font-size: 16px; line-height: 1.6; }
+.game-controls { font-family: var(--mono); font-size: 12px; line-height: 1.8; color: var(--ink-dim); letter-spacing: 0.1em; }
+.game-touch { display: none; }
 .for-touch { display: none; }
 @media (pointer: coarse) {
-  .rocas-touch {
+  .game-touch {
     display: flex; gap: 10px;
     margin-top: 22px;
     touch-action: none; /* sin zoom ni desplazamiento al mantener */
@@ -739,9 +742,9 @@
     -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
   }
-  .rocas-touch .btn { flex: 1; min-width: 0; height: 64px; padding: 0; font-size: 18px; touch-action: none; }
-  .rocas-touch .btn:nth-child(3) { margin-left: 14px; } /* separa una mano de la otra */
-  .rocas-touch .btn.magenta { flex: 1.5; font-size: 11px; }
+  .game-touch .btn { flex: 1; min-width: 0; height: 64px; padding: 0; font-size: 18px; touch-action: none; }
+  .game-touch .btn.split { margin-left: 14px; } /* separa una mano de la otra */
+  .game-touch .btn.wide { flex: 1.5; font-size: 11px; }
   .for-keyboard { display: none; }
   .for-touch { display: inline; }
 }
