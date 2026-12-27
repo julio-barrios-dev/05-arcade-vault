@@ -1,6 +1,6 @@
 # SPEC 07 — CAÍDA jugable
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 05, SPEC 06
 > **Fecha:** 2026-12-26
 > **Objetivo:** Convertir CAÍDA en el segundo juego jugable de la plataforma, con puntajes guardados, adaptando el juego de bloques de referencia al reproductor.
