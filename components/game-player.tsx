@@ -3,12 +3,12 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { GameOverModal, type SaveState } from "@/components/game-over-modal";
 import { RocasScreen, RocasTouchControls } from "@/components/rocas-screen";
+import type { GameEngine, RoundStats } from "@/lib/game-engine";
 import type { Game } from "@/lib/games";
-import type { RocasGame, RocasStats } from "@/lib/rocas";
 import { newScoreId, saveScore } from "@/lib/scores";
 import { useSession } from "@/lib/session";
 const LIVES = 3;
-const INITIAL_STATS: RocasStats = { score: 0, lives: LIVES, level: 1 };
+const INITIAL_STATS: RoundStats = { score: 0, lives: LIVES, level: 1 };
 const MODAL_DELAY = 1000; // deja ver la explosión y soltar el espacio antes del modal
 export type PlayerStatus = "ready" | "playing" | "paused" | "over";
 export function GamePlayer({ game }: { game: Game }) {
@@ -19,13 +19,13 @@ export function GamePlayer({ game }: { game: Game }) {
   const [status, setStatus] = useState<PlayerStatus>(initialStatus);
   const [modalOpen, setModalOpen] = useState(false);
   const [round, setRound] = useState(0);
-  const rocasRef = useRef<RocasGame>(null); // la crea RocasScreen y la usan también los botones táctiles
+  const rocasRef = useRef<GameEngine>(null); // la crea RocasScreen y la usan también los botones táctiles
   const [saveState, setSaveState] = useState<SaveState>("saving");
   const scoreIdRef = useRef<string>(null); // la partida terminada que muestra el modal
   const paused = status === "paused";
   const ending = status === "over" && !modalOpen; // perdió la última vida y falta el modal
   const name = user?.name ?? "INVITADO";
-  const { score, lives, level } = stats;
+  const { score, lives = LIVES, level } = stats;
   useEffect(() => {
     if (isRocas || status !== "playing") return;
     const timer = setInterval(() => {
@@ -68,7 +68,7 @@ export function GamePlayer({ game }: { game: Game }) {
     endGame(final.score);
     setModalOpen(true);
   };
-  const updateStats = (next: RocasStats) => {
+  const updateStats = (next: RoundStats) => {
     setStats(next);
     if (next.lives === 0) endGame(next.score);
   };

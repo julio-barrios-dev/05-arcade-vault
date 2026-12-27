@@ -1,35 +1,17 @@
 "use client";
 import { useEffect, useEffectEvent, useRef, type RefObject } from "react";
 import type { PlayerStatus } from "@/components/game-player";
-import {
-  createRocas,
-  ROCAS_HEIGHT,
-  ROCAS_WIDTH,
-  type RocasGame,
-  type RocasInput,
-  type RocasStats,
-} from "@/lib/rocas";
+import type { GameEngine, RoundStats } from "@/lib/game-engine";
+import { ROCAS } from "@/lib/rocas";
 const MAX_PIXEL_RATIO = 2;
-const HELD_KEYS: Record<string, keyof RocasInput> = {
-  ArrowLeft: "left",
-  ArrowRight: "right",
-  ArrowUp: "thrust",
-};
 // Teclas que desplazan la página si no se cancela su acción.
 const SCROLL_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"]);
-const TOUCH_BUTTONS: { control: keyof RocasInput | "fire"; symbol: string; label: string }[] = [
-  // \uFE0E pide el símbolo como texto: sin eso, algunos teléfonos muestran un emoji.
-  { control: "left", symbol: "◀\uFE0E", label: "Girar a la izquierda" },
-  { control: "right", symbol: "▶\uFE0E", label: "Girar a la derecha" },
-  { control: "thrust", symbol: "▲\uFE0E", label: "Propulsar" },
-  { control: "fire", symbol: "FUEGO", label: "Disparar" },
-];
 type Props = {
-  gameRef: RefObject<RocasGame | null>;
+  gameRef: RefObject<GameEngine | null>;
   status: PlayerStatus;
   running: boolean; // en juego, o mostrando la última explosión
   onStatusChange: (status: PlayerStatus) => void;
-  onStats: (stats: RocasStats) => void; // solo cuando cambia algún valor
+  onStats: (stats: RoundStats) => void; // solo cuando cambia algún valor
 };
 // Cada montaje es una partida: para reiniciar, se cambia la `key`.
 export function RocasScreen({ gameRef, status, running, onStatusChange, onStats }: Props) {
@@ -41,14 +23,14 @@ export function RocasScreen({ gameRef, status, running, onStatusChange, onStats 
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
-    const game = createRocas();
+    const game = ROCAS.create();
     gameRef.current = game;
     // También se ejecuta al empezar a observar, y así dibuja el primer cuadro.
     const observer = new ResizeObserver(() => {
       const ratio = Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO);
       canvas.width = Math.round(canvas.clientWidth * ratio);
       canvas.height = Math.round(canvas.clientHeight * ratio);
-      ctx.setTransform(canvas.width / ROCAS_WIDTH, 0, 0, canvas.height / ROCAS_HEIGHT, 0, 0);
+      ctx.setTransform(canvas.width / ROCAS.width, 0, 0, canvas.height / ROCAS.height, 0, 0);
       game.draw(ctx);
     });
     observer.observe(canvas);
@@ -106,20 +88,19 @@ export function RocasScreen({ gameRef, status, running, onStatusChange, onStats 
       }
       if (SCROLL_KEYS.has(e.code)) e.preventDefault();
       if (e.repeat) return;
-      if (e.code === "Space") game.fire();
-      const control = HELD_KEYS[e.code];
-      if (control) game.input[control] = true;
+      const control = ROCAS.keys[e.code];
+      if (control) game.press(control);
     };
     const onKeyUp = (e: KeyboardEvent) => {
-      const control = HELD_KEYS[e.code];
-      if (control) game.input[control] = false;
+      const control = ROCAS.keys[e.code];
+      if (control) game.release(control);
     };
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
-      Object.assign(game.input, { left: false, right: false, thrust: false });
+      for (const control of Object.values(ROCAS.keys)) game.release(control);
     };
   }, [gameRef, status, running]);
   // Al cambiar de ventana o de pestaña se pausa. Al volver, la partida sigue en pausa.
@@ -155,9 +136,7 @@ export function RocasScreen({ gameRef, status, running, onStatusChange, onStats 
             <span className="for-keyboard">PULSA ESPACIO PARA EMPEZAR</span>
             <span className="for-touch">TOCA PARA EMPEZAR</span>
           </span>
-          <span className="rocas-controls for-keyboard">
-            ← → GIRAR · ↑ PROPULSAR · ESPACIO DISPARAR · P PAUSA
-          </span>
+          <span className="rocas-controls for-keyboard">{ROCAS.help}</span>
         </button>
       )}
     </>
@@ -165,16 +144,13 @@ export function RocasScreen({ gameRef, status, running, onStatusChange, onStats 
 }
 // Solo se ven en pantallas táctiles. Al pausar, RocasScreen suelta los que estén apretados.
 export function RocasTouchControls({ gameRef, status }: Pick<Props, "gameRef" | "status">) {
-  const setHeld = (control: keyof RocasInput, held: boolean) => {
-    if (gameRef.current) gameRef.current.input[control] = held;
-  };
   return (
     <div className="rocas-touch" onContextMenu={(e) => e.preventDefault()}>
-      {TOUCH_BUTTONS.map(({ control, symbol, label }) => (
+      {ROCAS.touch.map(({ control, symbol, label, wide }) => (
         <button
           key={control}
           type="button"
-          className={`btn ${control === "fire" ? "magenta" : ""}`}
+          className={`btn ${wide ? "magenta" : ""}`}
           tabIndex={-1}
           aria-label={label}
           onPointerDown={(e) => {
@@ -182,12 +158,9 @@ export function RocasTouchControls({ gameRef, status }: Pick<Props, "gameRef" | 
             if (e.button !== 0 || status !== "playing") return;
             // Con la captura, soltar el dedo fuera del botón también lo suelta.
             e.currentTarget.setPointerCapture(e.pointerId);
-            if (control === "fire") gameRef.current?.fire();
-            else setHeld(control, true);
+            gameRef.current?.press(control);
           }}
-          onLostPointerCapture={() => {
-            if (control !== "fire") setHeld(control, false);
-          }}
+          onLostPointerCapture={() => gameRef.current?.release(control)}
         >
           {symbol}
         </button>
