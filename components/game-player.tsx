@@ -2,14 +2,15 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { GameOverModal, type SaveState } from "@/components/game-over-modal";
-import { RocasScreen, RocasTouchControls } from "@/components/rocas-screen";
+import { GameScreen, GameTouchControls } from "@/components/game-screen";
 import type { GameEngine, RoundStats } from "@/lib/game-engine";
 import type { Game } from "@/lib/games";
+import { ROCAS } from "@/lib/rocas";
 import { newScoreId, saveScore } from "@/lib/scores";
 import { useSession } from "@/lib/session";
 const LIVES = 3;
 const INITIAL_STATS: RoundStats = { score: 0, lives: LIVES, level: 1 };
-const MODAL_DELAY = 1000; // deja ver la explosión y soltar el espacio antes del modal
+const MODAL_DELAY = 1000; // deja ver el final y soltar el espacio antes del modal
 export type PlayerStatus = "ready" | "playing" | "paused" | "over";
 export function GamePlayer({ game }: { game: Game }) {
   const user = useSession();
@@ -19,11 +20,11 @@ export function GamePlayer({ game }: { game: Game }) {
   const [status, setStatus] = useState<PlayerStatus>(initialStatus);
   const [modalOpen, setModalOpen] = useState(false);
   const [round, setRound] = useState(0);
-  const rocasRef = useRef<GameEngine>(null); // la crea RocasScreen y la usan también los botones táctiles
+  const gameRef = useRef<GameEngine>(null); // la crea GameScreen y la usan también los botones táctiles
   const [saveState, setSaveState] = useState<SaveState>("saving");
   const scoreIdRef = useRef<string>(null); // la partida terminada que muestra el modal
   const paused = status === "paused";
-  const ending = status === "over" && !modalOpen; // perdió la última vida y falta el modal
+  const ending = status === "over" && !modalOpen; // terminó la partida y falta el modal
   const name = user?.name ?? "INVITADO";
   const { score, lives = LIVES, level } = stats;
   useEffect(() => {
@@ -63,14 +64,10 @@ export function GamePlayer({ game }: { game: Game }) {
   };
   const finish = () => {
     // El motor puede tener puntos que React todavía no mostró.
-    const final = rocasRef.current?.stats ?? stats;
+    const final = gameRef.current?.stats ?? stats;
     setStats(final);
     endGame(final.score);
     setModalOpen(true);
-  };
-  const updateStats = (next: RoundStats) => {
-    setStats(next);
-    if (next.lives === 0) endGame(next.score);
   };
   const restart = () => {
     scoreIdRef.current = null;
@@ -139,16 +136,19 @@ export function GamePlayer({ game }: { game: Game }) {
           </Link>
         </div>
       </div>
-      <div className={isRocas ? "crt rocas-crt" : "crt"}>
+      <div className={isRocas ? "crt game-crt" : "crt"}>
         <div className="crt-screen">
           {isRocas ? (
-            <RocasScreen
+            <GameScreen
               key={round}
-              gameRef={rocasRef}
+              definition={ROCAS}
+              title={game.title}
+              gameRef={gameRef}
               status={status}
               running={status === "playing" || ending}
               onStatusChange={setStatus}
-              onStats={updateStats}
+              onStats={setStats}
+              onEnd={(final) => endGame(final.score)}
             />
           ) : (
             <div className="game-arena" aria-hidden="true">
@@ -190,7 +190,7 @@ export function GamePlayer({ game }: { game: Game }) {
           <span>CARGA · 1MB</span>
         </div>
       </div>
-      {isRocas && <RocasTouchControls gameRef={rocasRef} status={status} />}
+      {isRocas && <GameTouchControls definition={ROCAS} gameRef={gameRef} status={status} />}
       {modalOpen && (
         <GameOverModal
           score={score}
