@@ -1,6 +1,6 @@
 # SPEC 06 — Catálogo de juegos y leaderboard
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 01, SPEC 02, SPEC 04, SPEC 05
 > **Fecha:** 2026-12-26
 > **Objetivo:** Guardar en Supabase el catálogo de juegos y los puntajes de ROCAS, y mostrar rankings reales en todo el sitio.

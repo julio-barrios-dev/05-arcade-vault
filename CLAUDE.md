@@ -10,16 +10,17 @@ Arcade Vault: plataforma para jugar online y competir por la mayor cantidad de p
 
 Estado actual: están implementados el MVP visual (`specs/01-mvp-visual.md`), la página de inicio (`specs/02-pagina-inicio.md`), «Acerca de» con su formulario de contacto (`specs/03-acerca-de-y-contacto.md`), las cuentas con Supabase (`specs/04-supabase-y-autenticacion.md`), ROCAS, el primer juego jugable (`specs/05-rocas-jugable.md`), y el catálogo con los rankings reales (`specs/06-catalogo-y-leaderboard.md`): 7 pantallas, con componentes en `components/`. La única lógica de servidor propia es el envío del contacto. La base de datos guarda las cuentas, sus perfiles, el catálogo y los puntajes de ROCAS: los otros 7 juegos siguen simulados y no guardan puntajes, y los botones de Google y GitHub son decorativos. No hay tests ni framework de testing configurado.
 
-| Ruta                 | Pantalla                                                          |
-| -------------------- | ----------------------------------------------------------------- |
-| `/`                  | Inicio                                                            |
-| `/juegos`            | Biblioteca                                                        |
-| `/juegos/[id]`       | Detalle del juego                                                 |
-| `/juegos/[id]/jugar` | Reproductor                                                       |
-| `/salon`             | Salón de la Fama                                                  |
-| `/acceso`            | Acceso; con `?modo=registro` abre la pestaña CREAR CUENTA         |
-| `/acerca-de`         | Acerca de, con el formulario de contacto                          |
+| Ruta                 | Pantalla                                                  |
+| -------------------- | --------------------------------------------------------- |
+| `/`                  | Inicio                                                    |
+| `/juegos`            | Biblioteca                                                |
+| `/juegos/[id]`       | Detalle del juego                                         |
+| `/juegos/[id]/jugar` | Reproductor                                               |
+| `/salon`             | Salón de la Fama                                          |
+| `/acceso`            | Acceso; con `?modo=registro` abre la pestaña CREAR CUENTA |
+| `/acerca-de`         | Acerca de, con el formulario de contacto                  |
 
+- **Sumar un juego:** `/nuevo-juego` escribe su spec, a partir de una carpeta de `references/started-games/` o de una descripción; después lo construye `/spec-impl`. Las exigencias técnicas están en `.claude/skills/nuevo-juego/guia-tecnica.md`.
 - **`specs/`**: specs numerados (`NN-slug.md`) y `.spec-config.yml`, que configura `/spec-impl`.
 - **`references/templates/`**: prototipo de referencia (React 18 en el navegador). Es la fuente del diseño; no se modifica ni se importa desde la app. Las plantillas del Inicio y de «Acerca de» están aparte, en `references/templates/home-about/home-about/`.
 
