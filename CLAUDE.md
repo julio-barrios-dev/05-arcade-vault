@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Proyecto
 
-Arcade Vault: plataforma para jugar online y competir por la mayor cantidad de puntos. Se desarrolla con Spec Driven Design (flujo `/spec` → `/spec-impl`), siguiendo las prácticas de las skills `Klerith/fernando-skills` (`npx skills@latest add Klerith/fernando-skills`).
+Arcade Vault: plataforma para jugar online y competir por la mayor cantidad de puntos. Se desarrolla con Spec Driven Design (flujo `/spec` → `/spec-impl`); ver «Flujo de trabajo y skills».
 
 Estado actual: están implementados el MVP visual (`specs/01-mvp-visual.md`), la página de inicio (`specs/02-pagina-inicio.md`), «Acerca de» con su formulario de contacto (`specs/03-acerca-de-y-contacto.md`), las cuentas con Supabase (`specs/04-supabase-y-autenticacion.md`), ROCAS, el primer juego jugable (`specs/05-rocas-jugable.md`), el catálogo con los rankings reales (`specs/06-catalogo-y-leaderboard.md`), y CAÍDA, el segundo juego jugable (`specs/07-caida-jugable.md`): 7 pantallas, con componentes en `components/`. La única lógica de servidor propia es el envío del contacto. La base de datos guarda las cuentas, sus perfiles, el catálogo y los puntajes de ROCAS y CAÍDA: los otros 6 juegos siguen simulados y no guardan puntajes, y los botones de Google y GitHub son decorativos. No hay tests ni framework de testing configurado.
 
@@ -20,9 +20,36 @@ Estado actual: están implementados el MVP visual (`specs/01-mvp-visual.md`), la
 | `/acceso`            | Acceso; con `?modo=registro` abre la pestaña CREAR CUENTA |
 | `/acerca-de`         | Acerca de, con el formulario de contacto                  |
 
-- **Sumar un juego:** `/nuevo-juego` escribe su spec, a partir de una carpeta de `references/started-games/` o de una descripción; después lo construye `/spec-impl`. Las exigencias técnicas están en `.claude/skills/nuevo-juego/guia-tecnica.md`.
 - **`specs/`**: specs numerados (`NN-slug.md`) y `.spec-config.yml`, que configura `/spec-impl`.
+- **`docs/superpowers/specs/`**: diseños de herramientas del repo, como la skill `/nuevo-juego`. Los specs de la app van en `specs/`.
+- **`references/implemented-games.md`**: tabla de los juegos implementados (ID, título, categoría, descripción breve y color). Consultala cuando necesites saber qué juegos hay o sus datos básicos, y sumá una fila al activar un juego nuevo. La fuente de verdad es la tabla `games` de Supabase.
+- **`references/started-games/`**: juegos de referencia. `02-asteroids` ya es ROCAS y `03-tetris` ya es CAÍDA; `04-arkanoid` corresponde a BLOQUE BUSTER, que sigue simulado. No se modifican.
 - **`references/templates/`**: prototipo de referencia (React 18 en el navegador). Es la fuente del diseño; no se modifica ni se importa desde la app. Las plantillas del Inicio y de «Acerca de» están aparte, en `references/templates/home-about/home-about/`.
+
+## Comandos
+
+- `npm run dev`: servidor de desarrollo (Turbopack). También reescribe `AGENTS.md`; no borres sus bloques.
+- `npm run build`: build de producción, con chequeo de tipos. Exige conexión con Supabase.
+- `npm run start`: sirve el build.
+- `npm run lint`: ESLint en todo el repo. Para un archivo: `npx eslint app/page.tsx`.
+
+## Flujo de trabajo y skills
+
+1. `/spec` escribe el spec de una funcionalidad o de un cambio. Para un juego jugable nuevo se usa `/nuevo-juego`, a partir de una carpeta de `references/started-games/` o de una descripción.
+2. El spec queda en `Borrador`; el usuario lo revisa y lo pasa a `Aprobado`.
+3. `/spec-impl NN-slug` solo acepta specs en `Aprobado`. Crea la rama `spec-NN-slug` e implementa paso a paso, con pausas para revisar. Con la configuración actual no hace commits: los decide el usuario.
+4. Cuando se cumplen los criterios de aceptación, el spec pasa a `Implementado`, y se actualiza este archivo si cambió algo de lo que describe.
+
+| Skill                              | Cuándo usarla                                                                                                            |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `/spec`, `/spec-impl`              | Solo las puede ejecutar el usuario: no las invoques, sugerilas                                                           |
+| `nuevo-juego`                      | Sumar un juego jugable o activar uno simulado. Es propia del repo; las exigencias técnicas están en su `guia-tecnica.md` |
+| `supabase`                         | Cualquier tarea con Supabase: cuentas, clientes, migraciones, errores                                                    |
+| `supabase-postgres-best-practices` | Antes de escribir o cambiar SQL: tablas, políticas RLS, vistas, triggers, índices                                        |
+| `frontend-design`                  | Pantallas o componentes nuevos, siempre dentro del diseño de las plantillas                                              |
+
+- **Skills de terceros:** todas menos `nuevo-juego`. Se instalan con `npx skills@latest add <origen>` (`Klerith/fernando-skills`, `supabase/agent-skills`, `anthropics/skills`) y `skills-lock.json` registra sus versiones. Están en `.agents/skills/` y en `.claude/skills/`, con el mismo contenido: no las edites a mano.
+- **MCP de Supabase:** está en `.mcp.json` y apunta al proyecto real, el único que hay. Lo que se ejecuta ahí afecta los datos en uso.
 
 ## Stack y particularidades
 
@@ -46,5 +73,5 @@ Estado actual: están implementados el MVP visual (`specs/01-mvp-visual.md`), la
 - **ROCAS:** `lib/rocas.ts`. Las reglas salen de `references/started-games/02-asteroids/game.js`, que no se modifica.
 - **CAÍDA:** `lib/caida.ts`. `Field` tiene el tablero, las piezas y el puntaje, y no sabe del tiempo; `createCaida` agrega el reloj de caída, la repetición al mantener y el dibujo. Se aparta a propósito de `references/started-games/03-tetris/game.js`, que no se modifica: usa las 7 piezas clásicas en bolsa, sin la «tuerca», y acelera hasta el nivel 19. No cambies la escala de puntos ni las velocidades: ya se guardan puntajes, y se mezclarían marcas que no se pueden comparar.
 - **Tipos globales de rutas:** los layouts/páginas usan helpers generados como `LayoutProps<"/">` (sin import), que salen de `.next/types` al correr `dev`/`build`.
-- **Formato y lint:** un hook (`.claude/settings.json`, `.claude/hooks/format-and-lint.mjs`) pasa por Prettier y ESLint los archivos JS/TS/React y Markdown que Claude crea o modifica con `Write` o `Edit`. Formatea el archivo completo, no solo las líneas cambiadas, y en el código quita todas las líneas vacías (salvo dentro de template literals); en Markdown las conserva. No actúa sobre los cambios hechos desde la terminal; no reformatees archivos en bloque sin que se pida.
+- **Formato y lint:** un hook (`.claude/settings.json`, `.claude/hooks/format-and-lint.mjs`) pasa por Prettier y ESLint los archivos JS/TS/React y Markdown que Claude crea o modifica con `Write` o `Edit`. Formatea el archivo completo, no solo las líneas cambiadas, y en el código quita todas las líneas vacías (salvo dentro de template literals); en Markdown las conserva. No actúa sobre los cambios hechos desde la terminal, ni sobre `references/` y las carpetas de skills; no reformatees archivos en bloque sin que se pida.
 - Alias de imports: `@/*` apunta a la raíz del repo.
